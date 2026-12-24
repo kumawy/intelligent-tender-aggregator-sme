@@ -9,7 +9,7 @@ export const LOTS = () => all;
 export const lot = id => byId.get(id) || byLot.get(id);
 export const mk = id => B.marks[id] || {};
 export const calcOf = l => l.lid ? B.lots[l.lid] : null;
-export const loadBoard = async () => { const r = await api('/api/work/board/state'); Object.assign(B, {marks: r.marks, rows: r.rows, goods: r.goods, lots: r.lots, stages: r.stages}); reindex(); };
+export const loadBoard = async () => { const r = await api('/api/work/board/state'); for (const m of Object.values(r.marks)) if (m.stage === 0) m.stage = 1; Object.assign(B, {marks: r.marks, rows: r.rows, goods: r.goods, lots: r.lots, stages: r.stages}); reindex(); };
 
 // площадки пишут в место поставки полный адрес: для фильтра и колонки берём область или город
 const region = s => { const x = String(s || '').split(';')[0].replace(/\(.*?\)/g, '').replace(/^\d{6,}\s*,?\s*/, '').trim(); return (x.length > 40 ? x.split(',')[0] : x).trim(); };
@@ -57,7 +57,7 @@ export const prof = l => { const e = earn(l); return `<b class="num ${e[0]} ${/\
 
 /* ---------- товары из магазинов ---------- */
 const goodMark = id => B.goods.find(g => g.id == id) || {};
-export const fromShops = () => { const live = U.job ? products4().filter(p => p.origin != 'catalog') : [], ids = new Set(live.map(p => p.id)); return [...live, ...B.goods.filter(g => !ids.has(g.id) && g.product).map(g => ({...g.product, kept: 1}))]; };
+export const fromShops = () => { const live = U.job && !U.lot ? products4().filter(p => p.origin != 'catalog') : [], ids = new Set(live.map(p => p.id)); return [...live, ...B.goods.filter(g => !ids.has(g.id) && g.product).map(g => ({...g.product, kept: 1}))]; };
 export const good = id => fromShops().find(p => p.id == id) || (U.job ? products4() : []).find(p => p.id == id) || S.context?.products?.find(p => p.id == id);
 export const gmk = goodMark;
 export const markGood = async (id, patch, redraw) => {

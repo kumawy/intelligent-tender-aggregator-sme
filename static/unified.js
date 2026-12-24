@@ -205,7 +205,8 @@ function statusModal(){
   const x=U.job?.sources.find(x=>x.id===s.id);
   content+=sourceRow(s.name,x?.message||(U.job?.state==='running'?'Поиск…':'Не проверено'),x?.url||s.search.replace('{query}',encodeURIComponent(U.job?.request?.query||U.form.query||'')));
  }
- content+='<p><a href="/api/browser-helper">Скачать помощник браузера</a> · Распакуйте ZIP и загрузите папку BrowserHelper через раздел расширений Chrome или Edge в режиме разработчика. На странице магазина нажмите «Прочитать», проверьте цены и передайте товары.</p><h3>Веб-поиск</h3>';
+ if(!window.TS_UI)content+='<p><a href="/api/browser-helper">Скачать помощник браузера</a> · Распакуйте ZIP и загрузите папку BrowserHelper через раздел расширений Chrome или Edge в режиме разработчика. На странице магазина нажмите «Прочитать», проверьте цены и передайте товары.</p>';
+ content+='<h3>Веб-поиск</h3>';
  for(const s of U.sellers?.checks||[])content+=sourceRow(s.source,s.state==='limited'?'Выдача ограничена':'Найдено · '+s.count);
  if(U.sellers?.notices?.length)content+=notice(U.sellers.notices.join(' · '));
  viewDialog('Состояние источников',content);

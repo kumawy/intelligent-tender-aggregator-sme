@@ -71,6 +71,7 @@ const sugOn = () => {
   } else {
     const a = Gd ? fromShops().filter(g => hit(g.title + ' ' + (g.seller || ''), q)) : LOTS().filter(l => (!l.due || l.due > new Date) && !mk(l.id).hidden && (hit([l.n, l.c, l.num].join(' '), q) || /^\d{3,}$/.test(q) && l.num.includes(q)));
     let li = opt(`${I('find')}<span class="sv">Искать «${esc(q)}» ${Gd ? 'в магазинах' : 'на площадках'}</span>`, () => seek(q));
+    if (!Gd) li += opt(`${I('flt')}<span class="sv">Уточнить регион, сумму и площадки</span>`, () => { sugOff(); sq.blur(); searchForm({...U.form, query: q}); });
     li += a.slice(0, 4).map(x => opt(Gd ? `${photo(x)}<span class="sv"><b>${esc(x.title)}</b><span class="small mute">${esc(x.seller || x.source)}</span></span><b class="num">${price(x)}</b>` : `${pic(x.n, x.pl)}<span class="sv"><b>${esc(x.n)}</b><span class="small mute">${esc([x.c, dueT(x).toLowerCase()].filter(Boolean).join(', '))}</span></span><b class="num">${x.sum ? M(x.sum) : ''}</b>`, () => { sugOff(); sq.blur(); if (Gd) { sq.value = ui.gq = ''; hooks.go('good-' + x.id); } else hooks.go('lot-' + x.id); })).join('');
     top = `<ul role="listbox" id="sl" aria-label="${Gd ? 'Товары' : 'Лоты'}"><span class="shl"></span>${li}</ul>`;
   }

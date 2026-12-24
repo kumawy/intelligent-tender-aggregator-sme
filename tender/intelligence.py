@@ -113,7 +113,13 @@ def review_text(text, lot_number="", ai=None, token=""):
             suggestions.extend(str(q)[:250] for q in (parsed.get("search_queries") or [])[:3] if isinstance(q, str))
             warnings.extend(str(w)[:1000] for w in (parsed.get("ambiguities") or [])[:20] if isinstance(w, str))
         method = "ai+rules"
-    unique_conditions = list({r["id"]: r for r in conditions}.values())
+    # One sentence often matches several categories; the user must answer it once. AI eligibility findings also feed access checks.
+    unique = {}
+    for row in conditions:
+        key = " ".join(row["requirement"].casefold().split())
+        if key not in unique or (row["method"] == "ai" and row["category"] == "eligibility"):
+            unique[key] = row
+    unique_conditions = list(unique.values())
     if len(unique_conditions) > 200:
         warnings.append("В документах больше 200 условий. Показаны первые 200; разбейте закупку на лоты и проверьте остальные условия в оригинале")
     return {"draft": draft, "conditions": unique_conditions[:200],

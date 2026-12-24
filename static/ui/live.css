@@ -119,3 +119,18 @@ html.dark .pic .ph{filter:brightness(.8)}
 .pb :is(.f,.la,form,p,.fill,.lns,.reasons,.srcs)+h2{margin-top:36px}
 .pb h2+:is(p,.reasons,.srcs){margin-top:6px}.pb .note{margin-bottom:0}
 .goods .gh .sh{font-size:13px}
+
+/* упрощение: один следующий шаг, три этапа */
+.step{display:grid;gap:3px;margin-top:14px;padding:16px 18px;border-radius:18px;background:var(--fill)}.step b{font-size:17px}
+.facts .pick{margin:-4px 0 -4px -12px;font-size:17px}
+.kb{grid-template-columns:repeat(3,minmax(240px,1fr))}@media(max-width:760px){.kb{grid-template-columns:repeat(3,240px)}}
+.wk .c-doc .btn{height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
+.way{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;padding:0;list-style:none;counter-reset:w}.way li{display:flex;align-items:center;gap:10px;counter-increment:w}.way li::before{content:counter(w);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--fill2);font-size:13px;font-weight:700}
+.split.open .tabs :is([data-ftab=watch],[data-ftab=runs]){display:none}
+#review-flags details{margin:12px 0}
+.start .cats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+
+/* поля стоят в сетке: отступы между ними задаёт сама сетка */
+#main .fields>.f{margin-top:0}
+.prog i{transition:none}
+.f ::placeholder{color:var(--mute);opacity:.62;font-weight:400}

@@ -262,6 +262,13 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.call("work/board/mark", {"id": "missing", "saved": True})[0], 400)
         self.assertEqual(self.call("work/board/mark", {"id": "../x", "saved": True})[0], 400)
 
+    def test_one_sentence_is_one_requirement(self):
+        from tender.intelligence import review_text
+        text = "Бумага А4. Поставщик должен предоставить сертификат соответствия и гарантию до оплаты."
+        found = [c["requirement"] for c in review_text(text)["conditions"]]
+        self.assertTrue(found)
+        self.assertEqual(len(found), len(set(found)))
+
     def test_row_of_a_running_search_is_kept(self):
         self.work.db.put("hunt", {"id": "h", "items": [{"id": "fresh", "title": "Стул"}]})
         self.assertEqual(self.call("work/board/mark", {"id": "fresh", "stage": 0})[0], 200)

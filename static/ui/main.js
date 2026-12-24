@@ -20,7 +20,7 @@ const seen = id => { if (!V.seen.includes(id)) { V.seen = [...V.seen, id].slice(
 const viewLots = () => { ui.openG = null; if (ui.openId) seen(ui.openId); main.innerHTML = split(ui.openId && 'Лот'); pwidth(); drawList(true); if (ui.openId) drawLot(); };
 const viewGoods = () => { ui.openId = null; main.innerHTML = split(ui.openG && 'Товар'); pwidth(); drawGoods(true); if (ui.openG) drawGood(); };
 const wait = () => { main.innerHTML = '<div class="page"><div class="lwait" aria-label="Загрузка"><i></i><i></i><i></i></div></div>'; };
-const TITLE = {work: 'В работе', compare: 'Сравнение', suppliers: 'Поставщики', money: 'Деньги', watch: 'Мониторинг', tasks: 'Задачи', company: 'Компания', service: 'Сервис', welcome: '', login: 'Вход', signup: 'Регистрация', reset: 'Сброс пароля'};
+const TITLE = {work: 'В работе', compare: 'Сравнение', suppliers: 'Поставщики', watch: 'Слежу', runs: 'Поиски', tasks: 'Уведомления', company: 'Компания', service: 'Копии и обновление', welcome: '', login: 'Вход', signup: 'Регистрация', reset: 'Сброс пароля'};
 const render = () => {
   const h = ui.cur; if (popOwner()) closePop();
   if (SITE[h] && (h == 'welcome' || !ui.user)) { viewSite(); document.title = [TITLE[h], 'TenderScout KZ'].filter(Boolean).join(' · '); return; }
@@ -31,7 +31,7 @@ const render = () => {
   else if (ui.loading && !/^lot/.test(h)) wait();
   else if (h == 'compare') { nav = ''; viewCmp(); }
   else if (h == 'work') { nav = 'work'; viewWork(); }
-  else if (VIEW[h]) { nav = h; VIEW[h](); }
+  else if (VIEW[h]) { nav = {watch: 'lots', runs: 'lots', tasks: '', service: ''}[h] ?? h; VIEW[h](); }
   else viewLots();
   frameOf = h; css(main);
   $$('[data-nav]').forEach(a => a.dataset.nav == nav && ui.kind == 'lots' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -61,12 +61,12 @@ Object.assign(hooks, {
 const offline = () => { $('#off')?.remove(); const e = document.createElement('div'); e.id = 'off'; e.setAttribute('role', 'alert'); e.innerHTML = '<span><b>Нет связи с программой.</b> Скорее всего, TenderScout закрыт. Запустите его, и страница подключится. Если нет, откройте её заново.</span><button class="btn" data-ping>Проверить</button>'; $('#wrap').append(e); };
 
 /* ---------- адреса ---------- */
-const OLD = {catalog: ['company', 'prices'], sources: ['watch', 'src'], links: ['company', 'links']};
+const OLD = {catalog: ['company', 'prices'], sources: ['company', 'links'], money: ['work', ''], links: ['company', 'links']};
 const setHash = h => { ui.cur = h; if (location.hash !== '#' + h) history.pushState(null, '', '#' + h); };
 const enter = h => {
   h = h.split('?')[0]; if (OLD[h]) { const [p, t] = OLD[h]; ui.ptab[p] = t; h = p; }
   ui.cur = h; const k = /^good/.test(h) ? 'goods' : 'lots'; if (k != ui.kind) { ui.kind = k; ui.picked.clear(); unanchor(); clearQ(); }
-  if (/^(money|service|suppliers)$/.test(h)) P.data = null; if (h != 'compare') ui.keepType = false;
+  if (/^(service|suppliers)$/.test(h)) P.data = null; if (h != 'compare') ui.keepType = false;
   render();
 };
 const go = h => { if (h == 'compare' && ui.cur != 'compare') ui.ret = {h: ui.cur, y: scr()?.scrollTop || 0, lt: ui.ltab}; setHash(h); enter(h); };
@@ -124,7 +124,7 @@ document.addEventListener('click', e => {
   if ('goto' in D && !$('.kc')?.contains(b) && ui.cur != 'work') { ui.ltab = 'info'; return go('lot-' + D.goto); }
   if ('gopen' in D && ui.kind != 'goods') return go('good-' + D.gopen);
   if (b.id == 'bell') return openPop(b, bell());
-  if (b.id == 'ava') return openPop(b, `<div class="pad"><b>${esc(S.data?.company.name || 'Ваша компания')}</b><div class="small mute">${esc(ui.user.email)}</div></div><hr><a class="it" href="#company">Данные компании</a><a class="it" href="#catalog">Ваши прайсы</a><a class="it" href="#links">Подключения</a><hr><button class="it" data-out>Выйти</button><a class="it" href="#welcome">О сервисе</a>`, 1);
+  if (b.id == 'ava') return openPop(b, `<div class="pad"><b>${esc(S.data?.company.name || 'Ваша компания')}</b><div class="small mute">${esc(ui.user.email)}</div></div><hr><a class="it" href="#company">Данные компании</a><a class="it" href="#catalog">Ваши прайсы</a><a class="it" href="#links">Где искать</a><a class="it" href="#service">Копии и обновление</a><hr><button class="it" data-out>Выйти</button><a class="it" href="#welcome">О сервисе</a>`, 1);
   if ('out' in D) return logout().catch(fail);
   if (!S.data) return;
   clickSections(D, b) || clickWork(D, b) || (ui.cur == 'compare' && clickCmp(D, b)) || clickLot(D, b) || clickList(D, b, id);

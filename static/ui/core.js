@@ -91,8 +91,14 @@ export const money = e => { const d = e.value.slice(0, e.selectionStart).replace
 /* ---------- переключатели и вкладки: плашка переезжает ---------- */
 const segAt = {};
 export const segs = () => $$('.seg').forEach(s => { const b = $('[aria-pressed=true]', s); if (!b) return; const k = s.getAttribute('aria-label') + (s.closest('main') ? ui.cur : ''), x = [b.offsetLeft, b.offsetWidth], o = segAt[k]; const put = v => { s.style.setProperty('--x', v[0] + 'px'); s.style.setProperty('--w', v[1] + 'px'); }; if (o && !s.on) { s.classList.add('still'); put(o); void s.offsetWidth; s.classList.remove('still'); } s.on = 1; put(x); segAt[k] = x; });
+let barAt = {};
 const tabRO = new ResizeObserver(() => bars());
-export const bars = () => $$('.tabs').forEach(t => { const a = $('[aria-selected=true]', t), b = $('.bar', t); if (!a || !b) return; if (!a.ro) { a.ro = 1; tabRO.observe(a); } b.style.transform = `translateX(${a.offsetLeft}px)`; b.style.width = a.offsetWidth + 'px'; });
+export const bars = () => $$('.tabs').forEach(t => { const a = $('[aria-selected=true]', t), b = $('.bar', t); if (!a || !b) return; if (!a.ro) { a.ro = 1; tabRO.observe(a); } 
+  // вкладки только что появились: плашка сразу на месте. Едет она, только когда человек переключил вкладку на этой же странице
+  const k = $$('[role=tab]', t).map(x => Object.values(x.dataset)[0]).join(), x = [a.offsetLeft, a.offsetWidth], put = v => { b.style.transform = `translateX(${v[0]}px)`; b.style.width = v[1] + 'px'; };
+  if (barAt.page != ui.cur) barAt = {page: ui.cur};
+  if (!b.on) { b.on = 1; b.style.transition = 'none'; put(barAt[k] || x); void b.offsetWidth; b.style.transition = ''; }
+  put(x); barAt[k] = x; });
 export const tabs = (attr, list, cur) => `<div class="tabs" role="tablist">${list.map(t => `<button role="tab" data-${attr}="${t[0]}" aria-selected="${cur == t[0]}">${t[1]}${t[2] != null && t[2] !== '' ? ` <span class="num">${t[2]}</span>` : ''}</button>`).join('')}<i class="bar"></i></div>`;
 
 /* ---------- тема ---------- */
