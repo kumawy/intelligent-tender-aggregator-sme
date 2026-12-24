@@ -86,6 +86,9 @@ def post(work, action, data):
     if action.startswith('ops/'):
         from .operations_api import post as operation
         return operation(work,action[4:],data)
+    if action.startswith('server/'):
+        from .server import post as connect
+        return connect(work,action[7:],data)
     if action=='access':
         return work.access(work.lot(text(data,'lot_id',32)))
     if action == 'hunt/start':
@@ -94,6 +97,10 @@ def post(work, action, data):
         run=work.db.get('hunt',str(data.get('id','')))
         if not run:raise ValueError('Поиск не найден')
         run['spec']['scheduled']=bool(data.get('enabled'))
+        run['last_run_epoch']=__import__('time').time()
+        if run['spec']['scheduled']:
+            from .delivery import remember
+            remember(work,'hunt-'+run['id'],run.get('items',[]))
         return autosearch.public_run(work.db.put('hunt',run))
     if action=='web-search':
         from .connections import supplier_discovery
@@ -171,7 +178,8 @@ def post(work, action, data):
             if section in data:
                 if not isinstance(data[section], dict):
                     raise ValueError("Некорректные настройки")
-                old[section] = {**old.get(section, {}), **data[section]}
+                # A confirmed chat or address is written only by the server itself (server.py).
+                old[section] = {**old.get(section, {}), **{k: v for k, v in data[section].items() if k not in ("chat_linked", "email_confirmed", "telegram_name")}}
         if "sources" in data:
             known = {s["id"] for s in __import__("tender.sources", fromlist=["SOURCES"]).SOURCES}
             if not isinstance(data["sources"], list) or any(x not in known for x in data["sources"]):
@@ -194,7 +202,7 @@ def post(work, action, data):
         work.db.event("settings", "main", "Настройки подключений изменены")
         return result
     if action == "company":
-        row = {k: text(data, k, 12000 if k in ("documents", "licenses", "notes") else 1000) for k in ("name", "bin", "address", "contact", "bank", "documents", "licenses", "notes")}
+        row = {k: text(data, k, 12000 if k in ("documents", "licenses", "notes", "offers") else 1000) for k in ("offers", "name", "bin", "address", "contact", "bank", "documents", "licenses", "notes")}
         row["producer"]=data.get("producer") is True
         if row["bin"] and not re.fullmatch(r"\d{12}", row["bin"]):
             raise ValueError("БИН должен содержать 12 цифр")
@@ -445,9 +453,13 @@ def post(work, action, data):
             row[key] = float(number(data[key])) if data.get(key) not in (None, "") else None
         if row["min_budget"] and row["max_budget"] and row["min_budget"] > row["max_budget"]:
             raise ValueError("Минимальный бюджет больше максимального")
-        return work.db.put("rule", {**row, "id": str(data.get("id") or uuid.uuid4().hex), "enabled": bool(data.get("enabled")), "auto_prepare": bool(data.get("auto_prepare")), "active_only": bool(data.get("active_only", True))})
+        key = str(data.get("id") or uuid.uuid4().hex)
+        if work.db.get("hunt", "watch-" + key, {}).get("state") not in ("queued", "running"):
+            work.db.delete("hunt", "watch-" + key)  # new terms are checked at once, not in half an hour
+        return work.db.put("rule", {**row, "id": key, "enabled": bool(data.get("enabled")), "auto_prepare": bool(data.get("auto_prepare")), "active_only": bool(data.get("active_only", True))})
     if action == "rule/delete":
         work.db.delete("rule", str(data.get("id", "")))
+        work.db.delete("hunt", "watch-" + str(data.get("id", "")))
         return {"ok": True}
     if action == "adopt":
         return work.adopt(str(data.get("id", "")), data.get("overrides"))
@@ -557,6 +569,13 @@ def get(work, action, args):
         return view(work,key,int(args.get('page',['1'])[0]),args.get('condition',[''])[0]),None,None
     if action == "state":
         return work.state(), None, None
+    if action == "match":
+        return work.matcher.state(), None, None
+    if action == "server/connections":
+        if not work.app.owner:
+            raise ValueError("Подключения видит владелец сайта")
+        from .server import public
+        return public(work.app.root_dir), None, None
     if action == 'hunt':
         return autosearch.public_run(work.db.get('hunt',key,{})),None,None
     if action == "case":

@@ -20,7 +20,7 @@ const seen = id => { if (!V.seen.includes(id)) { V.seen = [...V.seen, id].slice(
 const viewLots = () => { ui.openG = null; if (ui.openId) seen(ui.openId); main.innerHTML = split(ui.openId && 'Лот'); pwidth(); drawList(true); if (ui.openId) drawLot(); };
 const viewGoods = () => { ui.openId = null; main.innerHTML = split(ui.openG && 'Товар'); pwidth(); drawGoods(true); if (ui.openG) drawGood(); };
 const wait = () => { main.innerHTML = '<div class="page"><div class="lwait" aria-label="Загрузка"><i></i><i></i><i></i></div></div>'; };
-const TITLE = {work: 'В работе', compare: 'Сравнение', suppliers: 'Поставщики', watch: 'Слежу', runs: 'Поиски', tasks: 'Уведомления', company: 'Компания', service: 'Копии и обновление', welcome: '', login: 'Вход', signup: 'Регистрация', reset: 'Сброс пароля'};
+const TITLE = {work: 'В работе', compare: 'Сравнение', suppliers: 'Поставщики', watch: 'Слежу', runs: 'Поиски', tasks: 'Уведомления', company: 'Компания', service: 'Настройки сайта', welcome: '', login: 'Вход', signup: 'Регистрация', reset: 'Сброс пароля'};
 const render = () => {
   const h = ui.cur; if (popOwner()) closePop();
   if (SITE[h] && (h == 'welcome' || !ui.user)) { viewSite(); document.title = [TITLE[h], 'TenderScout KZ'].filter(Boolean).join(' · '); return; }

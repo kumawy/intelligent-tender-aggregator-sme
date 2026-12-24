@@ -10,6 +10,7 @@ from .connections import request_json
 from .network import public_address
 from .parsers import now
 from .workstore import digest
+from . import server
 
 
 def enqueue_notifications(work, context):
@@ -22,12 +23,71 @@ def enqueue_notifications(work, context):
     if eco["unknown"] or (eco["margin_pct"] or 0) < float(settings.get("min_margin") or 0) or report["failures"]:
         return
     text = f"TenderScout: {context['lot']['title']}\nТовар: {selected['product']['title']}\nСценарная прибыль: {eco['profit']} ₸; маржа {eco['margin_pct']}%.\nНеподтверждённых проверок: {report['unknown']}. Подготовлен черновик."
+    push(work, [context["lot"]["id"], report["lot_hash"], selected["product"]["id"], eco], text, "Лот подготовлен: " + context["lot"]["title"], context["lot"]["id"])
+
+
+def push(work, event, text, subject, lot_id=""):
+    """Queue one message per connected channel. The same event never makes a second message."""
+    chosen = work.settings().get("notifications", {})
     for channel in ("telegram", "email"):
-        if settings.get(channel):
-            key = digest([channel, context["lot"]["id"], report["lot_hash"], selected["product"]["id"], eco])[:32]
-            if not work.db.get("outbox", key):
-                work.db.put("outbox", {"id": key, "channel": channel, "text": text, "state": "pending", "lot_id": context["lot"]["id"]})
-                work.queue("send", key)
+        if not chosen.get(channel):
+            continue
+        key = digest([channel, event])[:32]
+        if work.db.get("outbox", key):
+            continue
+        work.db.put("outbox", {"id": key, "channel": channel, "text": text, "subject": subject[:180], "state": "pending", "lot_id": lot_id})
+        try:
+            work.queue("send", key)
+        except ValueError:
+            pass  # the queue is full: the scheduler picks the message up later
+
+
+def announce(work, source, name, rows):
+    """New lots of one saved search. A receipt per search and lot is kept, so a repeated run stays silent."""
+    fresh = []
+    for row in rows:
+        key = digest(["alert", source, row["id"]])[:32]
+        if not work.db.get("alert", key):
+            work.db.put("alert", {"id": key, "source": source, "tender_id": row["id"]})
+            fresh.append(row)
+    if not fresh:
+        return []
+    event = [source, sorted(r["id"] for r in fresh)]
+    many = len(fresh) > 1
+    work.notify("match-" + digest(event)[:40], ("Новые лоты: " + str(len(fresh)) if many else "Новый лот") + " по поиску «" + name + "»",
+                "; ".join(r["title"][:90] for r in fresh[:3]) + (f" и ещё {len(fresh) - 3}" if len(fresh) > 3 else ""), "" if many else fresh[0]["id"])
+    push(work, event, letter(name, fresh), f"{name}: " + (f"новых лотов {len(fresh)}" if many else "новый лот"))
+    return fresh
+
+
+def remember(work, source, rows):
+    """The person has already seen these lots on the screen."""
+    for row in rows:
+        key = digest(["alert", source, row["id"]])[:32]
+        if not work.db.get("alert", key):
+            work.db.put("alert", {"id": key, "source": source, "tender_id": row["id"]})
+
+
+def letter(name, rows):
+    parts = []
+    for row in rows[:10]:
+        try:
+            total = f"{round(float(row.get('budget') or 0)):,}".replace(",", " ")
+        except (TypeError, ValueError):
+            total = "0"
+        end = re.sub(r"^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d:\d\d))?.*$", lambda m: f"{m[3]}.{m[2]}.{m[1]}" + (" " + m[4] if m[4] and m[4] != "00:00" else ""), str(row.get("deadline") or ""))
+        facts = ", ".join(filter(None, [total + " ₸" if total != "0" else "", "до " + end if end else "", str(row.get("city") or "")[:80]]))
+        parts.append("\n".join(filter(None, [str(row["title"])[:200], facts, row.get("url", "")])))
+    text = f"Новые лоты по поиску «{name}»\n\n" + "\n\n".join(parts)
+    return text + (f"\n\nИ ещё {len(rows) - 10}. Откройте TenderScout, чтобы посмотреть все." if len(rows) > 10 else "")
+
+
+def channel_settings(work):
+    """The server's own mail and bot; keys saved earlier inside one workspace keep working."""
+    own, common = work.settings().get("notifications", {}), server.settings(work.app.root_dir)
+    mail = {k: common[k] for k in ("smtp_host", "smtp_port", "smtp_user", "email_from") if common.get(k)} if common.get("smtp_host") else {}
+    password = common.get("smtp_password", "") if mail else work.db.secret("smtp_password")
+    return {**own, **mail}, password, common.get("telegram_token") or work.db.secret("telegram_token")
 
 
 def send_email(settings, password, text, subject="TenderScout — подготовка тендера"):
@@ -71,19 +131,24 @@ def send_outbox(work, key):
     try:
         settings = work.settings()
         channel = row["channel"]
+        mail, password, bot = channel_settings(work) if channel in ("telegram", "email", "supplier_email") else ({}, "", "")
         if channel == "telegram":
-            token = work.db.secret("telegram_token")
+            token = bot
             chat_id = settings.get("notifications", {}).get("chat_id", "")
+            if token != work.db.secret("telegram_token") and settings.get("notifications", {}).get("chat_linked") != str(chat_id):
+                raise ValueError("Подключите Telegram заново в разделе «Уведомления»")
             if not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token) or not chat_id:
                 raise ValueError("Укажите токен Telegram-бота и chat_id")
-            result = request_json("https://api.telegram.org/bot" + token + "/sendMessage", {"chat_id": chat_id, "text": row["text"][:4000]})
+            result = request_json("https://api.telegram.org/bot" + token + "/sendMessage", {"chat_id": chat_id, "text": row["text"][:4000], "disable_web_page_preview": True})
             if result.get("ok") is not True:
                 raise ValueError("Telegram не подтвердил отправку")
             receipt = str(result.get("result", {}).get("message_id", ""))
         elif channel == 'supplier_email':
-            receipt = send_email({**settings.get('notifications', {}), 'email_to':row['recipient']}, work.db.secret('smtp_password'), row['text'], row['subject'])
+            receipt = send_email({**mail, 'email_to':row['recipient']}, password, row['text'], row['subject'])
         elif channel == "email":
-            receipt = send_email(settings.get("notifications", {}), work.db.secret("smtp_password"), row["text"])
+            if server.settings(work.app.root_dir).get("smtp_host") and mail.get("email_confirmed") != mail.get("email_to"):
+                raise ValueError("Подтвердите адрес почты в разделе «Уведомления»")
+            receipt = send_email(mail, password, row["text"], row.get("subject") or "TenderScout")
         elif channel == "bitrix":
             base = work.db.secret("bitrix_webhook").rstrip("/")
             if not base or urlsplit(base).query or urlsplit(base).fragment:

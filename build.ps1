@@ -9,7 +9,9 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
 if ($LASTEXITCODE -ne 0) { throw 'Could not install build tools.' }
 & $pythonPath (Join-Path $PSScriptRoot 'prepare_ocr.py')
 if ($LASTEXITCODE -ne 0) { throw 'Could not prepare OCR models.' }
-& $pythonPath -m PyInstaller --noconfirm --clean --onefile --windowed --name TenderScout-KZ --additional-hooks-dir hooks --add-data 'static;static' --add-data 'browser_helper;browser_helper' --add-data 'assets/ocr;assets/ocr' --collect-all playwright app.py
+& $pythonPath (Join-Path $PSScriptRoot 'prepare_match.py')
+if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the text model.' }
+& $pythonPath -m PyInstaller --noconfirm --clean --onefile --windowed --name TenderScout-KZ --additional-hooks-dir hooks --add-data 'static;static' --add-data 'browser_helper;browser_helper' --add-data 'assets/ocr;assets/ocr' --add-data 'assets/match;assets/match' --collect-all playwright app.py
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dist\TenderScout-KZ.exe') -Destination (Join-Path $PSScriptRoot 'TenderScout-KZ.exe') -Force
 Write-Host 'Ready: TenderScout-KZ.exe'

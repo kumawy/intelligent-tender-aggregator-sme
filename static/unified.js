@@ -64,7 +64,7 @@ function autoSearch(){
    ${area('requirements','Характеристики для проверки, по одной в строке',v.requirements||'')}
    <h3>Тендеры</h3><div class="pick">${choices('hunt_source',portals(),v.sources||S.data.hunt_sources.map(s=>s.id))}</div>
    <h3>Товары</h3><div class="pick">${choices('shop',S.data.sources,v.shops||S.data.settings.sources)}</div>
-   <div class="pick pref">${check('active_only','Только активные',v.active_only!==false)}${check('web','Искать поставщиков',v.web??S.data.settings.discover_suppliers!==false)}${check('scheduled','Повторять каждый час',!!v.scheduled)}</div>
+   <div class="pick pref">${check('active_only','Только активные',v.active_only!==false)}${check('web','Искать поставщиков',v.web??S.data.settings.discover_suppliers!==false)}${check('scheduled','Повторять каждые 30 минут',!!v.scheduled)}</div>
   </details>
   <div class="finder-foot"><div class="market-names">${S.data.hunt_sources.map(p=>ext(p.url,p.name)).join('')}${action('omarket','Из кабинета '+ico('import',13))}</div>
    ${action('prices',ico('import',14)+' Прайс-лист')}</div>

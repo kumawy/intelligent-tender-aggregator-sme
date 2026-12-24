@@ -25,6 +25,7 @@ from tender.matching import rank, validate_request
 from tender.parsers import now, parse_csv, parse_html, parse_yml
 from tender.sources import SOURCES, Searcher, relevant
 from tender.relevance import select_candidates
+from tender.ranking import annotate, similar
 from tender.storage import Store
 from tender.procurement import PORTALS, draft_from_text, read_document, lot_report, preview_url, validate_lot
 from tender.runtime import APP_ID, VERSION, clear_runtime, existing_url, health, save_runtime
@@ -43,6 +44,7 @@ class Application:
     def __init__(self, data_dir):
         self.data_dir = data_dir.resolve()
         self.root_dir = self.data_dir  # differs only for a second and later account
+        self.email = ""
         self.instance = uuid.uuid4().hex
         self.startup_notice = ""
         data_dir.mkdir(parents=True, exist_ok=True)
@@ -53,6 +55,15 @@ class Application:
         self.lock = threading.Lock()
         self.searcher = Searcher()
         self.workspace = Workspace(self)
+
+    @property
+    def owner(self):
+        """The first account opened the server and keeps its connections."""
+        return self.data_dir == self.root_dir
+
+    def server_settings(self):
+        from tender import server
+        return server.settings(self.root_dir)
 
     def start(self, payload):
         if self.workspace.maintenance_pause.is_set():raise ValueError('Сначала завершите восстановление или обновление программы')
@@ -110,19 +121,24 @@ class Application:
                             job['sources']=base['sources']
                             job['total_sources']=base['total_sources']
                             request['previous_sources']=base['request'].get('previous_sources') or base['request'].get('sources',[])
-                    records.extend(select_candidates(self.store.catalog(), request["query"], request["model"]))
+                    catalog = self.store.catalog()
+                    own = select_candidates(catalog, request["query"], request["model"])
+                    if not request["model"]:
+                        chosen = {p["id"] for p in own}
+                        own += similar([p for p in catalog if p["id"] not in chosen], request["query"], self.workspace.matcher.vectors)
+                    records.extend(own)
                 def progress(status):
                     with self.lock:
                         job["sources"].append(status)
                 def received(found):
                     records.extend(found)
-                    partial = rank(list({p["id"]: p for p in records}.values()), request)
+                    partial = rank(annotate(list({p["id"]: p for p in records}.values()), request, self.workspace.matcher.vectors), request)
                     with self.lock:
                         job["products"] = partial
                 if records:
                     received([])
                 self.searcher.search(request, progress, event, received)
-            products = rank(list({p["id"]: p for p in records}.values()), request)
+            products = rank(annotate(list({p["id"]: p for p in records}.values()), request, self.workspace.matcher.vectors), request)
             with self.lock:
                 saved=copy.deepcopy(job)
                 saved.update(products=products,state="cancelled" if event.is_set() else "done",finished_at=now())

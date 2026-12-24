@@ -317,5 +317,6 @@ def rank(products, request):
     results = [p for product in distinct_offers(products) if not (p:=evaluate(product, request))['purpose_conflict']]
     # Confirmed total prices lead. Incomplete costs are never called the cheapest final offer.
     results.sort(key=lambda p: (bool(p.get("blocked_reason")), p["budget_status"]=="above", not p["confirmed"], not p["eligible"], {"pass": 0, "unknown": 1, "fail": 2}[p["technical"]],
+                               -round((p.get("match") or {}).get("score", 0) / 25),
                                not p["currency_ok"], p["total"] is None, p["total"] if p["total"] is not None else p["subtotal"] if p["subtotal"] is not None else math.inf))
     return results

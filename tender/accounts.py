@@ -20,6 +20,7 @@ import uuid
 from contextlib import contextmanager
 from email.message import EmailMessage
 from pathlib import Path
+from . import server
 
 SESSION_DAYS = 30
 CODE_SECONDS = 15 * 60
@@ -133,6 +134,7 @@ class Accounts:
                 apply_pending(home)
                 app = self.factory(home)
                 app.root_dir = self.data_dir
+                app.email = user["email"]
                 app.workspace.start_worker()
                 self.apps[user["id"]] = app
             return self.apps[user["id"]]
@@ -208,16 +210,10 @@ class Accounts:
 
     # ---- optional connections --------------------------------------------
     def settings(self):
-        try:
-            data = json.loads((self.data_dir / "auth.json").read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            return {}
-        return {k: v for k, v in data.items() if v not in ("", None)} if isinstance(data, dict) else {}
+        return server.settings(self.data_dir)
 
     def features(self):
-        s = self.settings()
-        return {"google": bool(s.get("google_client_id") and s.get("google_client_secret")),
-                "mail": bool(s.get("smtp_host") and s.get("email_from"))}
+        return {k: v for k, v in server.features(self.data_dir).items() if k in ("google", "mail")}
 
     # ---- password reset by a code from a letter --------------------------
     def forgot(self, data):

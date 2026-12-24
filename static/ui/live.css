@@ -157,3 +157,10 @@ html.dark .pic .ph{filter:brightness(.8)}
 #editor details+details{border-top:1px solid var(--line)}
 .lfoot:has(.btn~.btn) [data-lprof]>b+*{display:none}
 .nw{white-space:nowrap}
+
+/* совпадение с вашими товарами */
+.row .mt{display:none;text-align:right}.list:not(.no-mt) .row .mt{display:block}.list:not(.no-mt) .gh .sh.mt{display:flex}.no-mt .mt{display:none!important}.colh .sh.mt{justify-content:flex-end}
+@container (max-width:800px){.list .row>.mt,.list .gh .mt{display:none!important}}
+
+/* подключения сайта */
+#cn-form details{border-bottom:1px solid var(--line)}#cn-form details>p{margin:0 0 14px}#cn-form details>.la{margin:18px 0 22px}#cn-form summary .small{font-weight:500}

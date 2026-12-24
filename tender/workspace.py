@@ -46,8 +46,12 @@ def filtered(row, rule):
     includes = [s.strip().casefold() for s in str(rule.get("keywords", "")).split(",") if s.strip()]
     excludes = [s.strip().casefold() for s in str(rule.get("exclude", "")).split(",") if s.strip()]
     codes = [s.strip() for s in str(rule.get("codes", "")).split(",") if s.strip()]
-    if includes and not any(term in text for term in includes):
-        return False
+    if includes:
+        # «бумага» also finds «бумаги» and «қағаз» finds «қағазы»: every word of a phrase in any form.
+        from .ranking import tokens
+        have = set(tokens(text))
+        if not any(term in text or (need := set(tokens(term))) and need <= have for term in includes):
+            return False
     if any(term in text for term in excludes):
         return False
     if codes and not any(str(row.get("enstru", "")).startswith(code) for code in codes):
@@ -73,6 +77,8 @@ class Workspace:
         self.app = app
         self.db = WorkStore(app.store, app.data_dir)
         self.stop = threading.Event()
+        from .ranking import Matcher
+        self.matcher = Matcher(self)
         self.task_lock = threading.RLock()
         self.maintenance_pause = threading.Event()
         self.worker = None
@@ -90,6 +96,12 @@ class Workspace:
             for feed in PRESETS:
                 self.db.put("feed", {**feed, "enabled": False, "interval_minutes": 30, "status": "not_configured"})
             self.db.put("settings", {"id": "presets_initialized"})
+        if not self.db.get("settings", "interval_30"):
+            # The old default was an hour and the screen never let anyone choose it.
+            for run in self.db.list("hunt"):
+                if run.get("spec", {}).get("interval_minutes") == 60:
+                    self.db.put("hunt", {**run, "spec": {**run["spec"], "interval_minutes": autosearch.INTERVAL}})
+            self.db.put("settings", {"id": "interval_30"})
         for task in self.db.list("task"):
             if task.get("state") == "running":
                 task.update(state="queued", next_at=0, message="Продолжение после перезапуска")
@@ -116,9 +128,17 @@ class Workspace:
                 "lots": self.app.store.lots(), "suppliers": self.db.list("supplier"), "feeds": self.db.list("feed"),
                 "rules": self.db.list("rule"), "tenders": self.db.list("tender"), "tasks": self.db.list("task", 60),
                 "notifications": self.db.list("notification", 80), "outbox": self.db.list("outbox", 80), "documents": documents,
-                "supplier_kinds": SUPPLIER_KINDS, "resources": RESOURCES, "events": self.db.events(), "sources": SOURCES,
+                "alerts": self.alerts(), "supplier_kinds": SUPPLIER_KINDS, "resources": RESOURCES, "events": self.db.events(), "sources": SOURCES,
                 "categories": autosearch.CATEGORIES, "hunt_sources": autosearch.PUBLIC_SOURCES,"directory":contacts(),
-                "hunts": [{k:v for k,v in r.items() if k not in ('items','pages','seen_pages','detail_queue')} for r in self.db.list('hunt',30)]}
+                "hunts": [{k:v for k,v in r.items() if k not in ('items','pages','seen_pages','detail_queue')} for r in self.db.list('hunt',60) if not r['spec'].get('watch')][:30]}
+
+    def alerts(self):
+        """What the notification screen needs: no keys and no chat numbers."""
+        from . import server
+        ready, own = server.features(self.app.root_dir), self.settings().get("notifications", {})
+        return {"can": {"telegram": ready["telegram"], "email": ready["mail"]}, "api": ready["goszakup"], "owner": self.app.owner, "account": self.app.email,
+                "telegram": own.get("telegram_name") or "Подключён" if own.get("telegram") and own.get("chat_id") else "",
+                "email": own.get("email_to", "") if own.get("email") else "", "error": server.TELEGRAM.error}
 
     def lot(self, key):
         lot = self.app.store.lot(key)
@@ -207,28 +227,63 @@ class Workspace:
             self.db.event("task", task["id"], "Задача поставлена в очередь: " + kind)
             return task
 
+    @staticmethod
+    def refreshed(saved, row):
+        """A known card with the values the public list shows now."""
+        new = {}
+        status, budget = str(row.get("status") or ""), row.get("budget")
+        # The card may say «Опубликован (прием заявок)» where the list says only «Опубликован».
+        if status and not str(saved.get("status") or "").casefold().startswith(status.casefold()):
+            new["status"] = status
+        if budget not in (None, "") and number(budget) != number(saved.get("budget")):
+            new["budget"] = budget
+        if new:
+            merged = {**saved, **new}
+            merged["content_hash"] = digest([saved.get("content_hash"), new])
+            return merged
+        return dict(saved)
+
+    def push(self, event, title, row):
+        from .delivery import push
+        push(self, event, title + "\n\n" + "\n".join(filter(None, [row.get("title", ""), row.get("url") or row.get("source_url") or ""])), title + ": " + row.get("title", "")[:120])
+
     def ingest(self, rows, feed_id):
-        changes = 0
+        changes, changed = 0, []
         for row in rows:
             previous = self.db.get("tender", row["id"])
             if previous and previous.get("content_hash") == row.get("content_hash"):
                 continue
+            if previous and previous.get("detail_checked_at") and not row.get("detail_checked_at"):
+                # A line of the public list is shorter than the card opened earlier: this is not a change of terms.
+                row = self.refreshed(previous, row)
+                if row["content_hash"] == previous.get("content_hash"):
+                    continue
+            elif previous and row.get("detail_checked_at") and not previous.get("detail_checked_at"):
+                self.db.put("tender", {**row, "lot_id": previous.get("lot_id", ""), "feed_id": feed_id})
+                changes += 1
+                changed.append(row)
+                continue
             if previous:
                 self.db.put("revision", {"id": digest([row["id"], previous.get("content_hash")]), "tender_id": row["id"], "previous": previous})
                 self.notify("change-" + row["id"] + row["content_hash"], "Условия закупки изменились", row["title"], previous.get("lot_id", ""))
+                if previous.get("lot_id"):
+                    self.push(["change", row["id"], row["content_hash"]], "Условия закупки изменились", row)
                 row["lot_id"] = previous.get("lot_id", "")
             row["feed_id"] = feed_id
             self.db.put("tender", row)
             changes += 1
-            for rule in self.db.list("rule"):
-                if rule.get("enabled") and filtered(row, rule):
-                    self.notify("match-" + rule["id"] + row["id"] + row["content_hash"], "Найден тендер по фильтру «" + rule["name"] + "»", row["title"])
-                    if rule.get("auto_prepare"):
-                        try:
-                            lot = self.adopt(row["id"])
-                            self.queue("prepare", lot["id"])
-                        except ValueError as exc:
-                            self.notify("incomplete-" + row["id"], "Лот требует уточнения полей", str(exc))
+            changed.append(row)
+        from .delivery import announce
+        for rule in self.db.list("rule"):
+            if not rule.get("enabled"):
+                continue
+            for row in announce(self, "rule-" + rule["id"], rule["name"], [r for r in changed if filtered(r, rule)]):
+                if rule.get("auto_prepare"):
+                    try:
+                        lot = self.adopt(row["id"])
+                        self.queue("prepare", lot["id"])
+                    except ValueError as exc:
+                        self.notify("incomplete-" + row["id"], "Лот требует уточнения полей", str(exc))
         return changes
 
     def sync_feed(self, key, more=False):
@@ -495,8 +550,15 @@ class Workspace:
                         except Exception as exc:self.db.put('maintenance',{'id':'backup','last_at':time.time()-82800,'error':str(exc)[:250]})
                     for run in self.db.list('hunt',100):
                         spec=run.get('spec',{})
-                        if spec.get('scheduled') and run.get('state') not in ('queued','running') and time.time()-run.get('last_run_epoch',0)>=max(15,spec.get('interval_minutes',60))*60:
-                            autosearch.create(self,{**spec,'id':run['id']})
+                        if spec.get('scheduled') and run.get('state') not in ('queued','running') and not spec.get('watch') and time.time()-run.get('last_run_epoch',0)>=max(15,spec.get('interval_minutes',autosearch.INTERVAL))*60:
+                            autosearch.create(self,{**spec,'id':run['id']},auto=True)
+                    for rule in self.db.list('rule'):
+                        last=self.db.get('hunt','watch-'+rule['id'],{})
+                        if rule.get('enabled') and last.get('state') not in ('queued','running') and time.time()-last.get('last_run_epoch',0)>=autosearch.INTERVAL*60:
+                            autosearch.watch(self,rule)
+                    for message in self.db.list('outbox'):
+                        if message.get('state')=='pending':
+                            self.queue('send',message['id'])
                     for feed in self.db.list("feed"):
                         if feed.get("enabled") and time.time() - float(feed.get("last_run_epoch", 0)) >= max(5, int(feed.get("interval_minutes", 30))) * 60:
                             self.queue("feed", feed["id"])
@@ -507,8 +569,10 @@ class Workspace:
                         end = parse_date(lot.get("deadline"))
                         if end and 0 < (end - datetime.now(timezone.utc)).total_seconds() <= 24 * 3600 and lot.get("status") != "archive":
                             self.notify("deadline-" + lot["id"] + str(lot["deadline"]), "До окончания приёма заявок меньше суток", lot["title"], lot["id"])
+                            self.push(["deadline", lot["id"], lot["deadline"]], "До окончания приёма заявок меньше суток", lot)
                 tasks = [t for t in self.db.list("task") if t.get("state") in ("queued", "running") and t.get("next_at", 0) <= time.time()]
-                tasks.sort(key=lambda t: t["created_at"])
+                # A search the person is waiting for goes before the ones that repeat by themselves.
+                tasks.sort(key=lambda t: (str(t.get("target", "")).startswith("watch-"), t["created_at"]))
                 if tasks:
                     task = tasks[0]
                     task["state"] = "running"

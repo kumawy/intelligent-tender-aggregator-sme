@@ -15,9 +15,34 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
+def cipher():
+    """The key for macOS and Linux: from the environment on a server, otherwise a private file outside the data folder and its copies."""
+    from cryptography.fernet import Fernet
+    value = os.environ.get("TENDERSCOUT_SECRET_KEY", "").strip()
+    if value:
+        try:
+            return Fernet(value.encode())
+        except ValueError:
+            raise ValueError("TENDERSCOUT_SECRET_KEY задан неверно") from None
+    path = Path(os.environ.get("TENDERSCOUT_KEY_FILE") or Path.home() / ".tenderscout" / "secret.key")
+    if not path.exists():
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+                file.write(Fernet.generate_key())
+        except FileExistsError:
+            pass
+    return Fernet(path.read_bytes())
+
+
 def protect(raw, decrypt=False):
     if os.name != "nt":
-        raise ValueError("Сохранение секретов доступно в Windows через DPAPI")
+        from cryptography.fernet import InvalidToken
+        box = cipher()
+        try:
+            return box.decrypt(raw) if decrypt else box.encrypt(raw)
+        except InvalidToken:
+            raise ValueError("Сохранённый ключ с другого компьютера. Введите его заново") from None
     class Blob(ctypes.Structure):
         _fields_ = [("size", ctypes.c_uint32), ("data", ctypes.POINTER(ctypes.c_ubyte))]
     buffer = ctypes.create_string_buffer(raw)

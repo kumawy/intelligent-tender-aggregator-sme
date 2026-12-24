@@ -36,6 +36,8 @@ PUBLIC_SOURCES = [
     {'id':'public_goszakup','name':'Госзакуп РК','url':'https://goszakup.gov.kz/ru/search/lots'},
     {'id':'public_samruk','name':'Самрук-Қазына','url':'https://zakup.sk.kz/#/ext?tabs=lot'},
     {'id':'public_tenderplus','name':'TenderPlus','url':'https://tenderplus.kz/zakupki'}]
+# N01: a repeated search starts every 30 minutes.
+INTERVAL = 30
 VOID_VALUES = {'не указано','не задан','не указан','неизвестно',''}
 
 def amount(text):
@@ -68,7 +70,7 @@ def validate(data):
             'active_only':bool(data.get('active_only',True)), 'goods_only':True,
             'pages_per_query':int(number(data.get('pages_per_query'),2,10)) or 2,
             'max_details':int(number(data.get('max_details'),25,100)),
-            'interval_minutes':max(15,int(number(data.get('interval_minutes'),60,10080))),
+            'interval_minutes':max(15,int(number(data.get('interval_minutes'),INTERVAL,10080))),
             'scheduled':bool(data.get('scheduled',False)), 'name':str(data.get('name') or query or CATEGORIES[category]['name'])[:180]}
 
 def listing_url(source, query, spec):
@@ -123,7 +125,7 @@ def parse_listing(html, url, source):
                  'quantity':amount(cells[3].text()),'budget':amount(cells[4].text()),'status':cells[6].text(),
                  'customer':customer[1].strip() if len(customer)>1 else '', 'raw_spec':announcement.text() if announcement else '',
                  'tender_number':announcement.text().split()[0] if announcement else '', 'procurement_kind':'goods'}
-            row=normalize_tender(row,'Госзакуп');row.update(provider=source,listing_url=url,budget_basis='Сумма лота на площадке; НДС уточнить',procurement_kind='goods')
+            row=normalize_tender(row,'Госзакуп');row.update(provider=source,listing_url=url,budget_basis='Сумма лота на площадке; НДС уточнить',procurement_kind='goods',method=cells[5].text()[:200])
             rows.append(row)
     elif source=='public_mitwork':
         for tr in tree.all('tr',cls='item'):
@@ -171,7 +173,7 @@ def enrich_goszakup(html, row):
     result={**row}
     result['conditions']=list(row.get('conditions',[]))+field_restrictions(fields)
     mapping={'наименование тру':'title','наименование заказчика':'customer','код тру':'enstru','единица измерения':'unit',
-             'дата окончания приема заявок':'deadline','статус лота':'status','срок поставки тру':'delivery_terms','место поставки товара, като':'city'}
+             'дата окончания приема заявок':'deadline','способ закупки':'method','статус лота':'status','срок поставки тру':'delivery_terms','место поставки товара, като':'city'}
     for key,field in mapping.items():
         if fields.get(key):result[field]=fields[key]
     result['quantity']=amount(fields.get('количество',''))
@@ -344,15 +346,18 @@ def match(row, spec):
         if not deadline and not any(s in status for s in ('прием','приём','подач','accept','open')):unknown.append('Актуальность закупки не подтверждена')
     return ('review','; '.join(unknown)) if unknown else ('match','Категория и бюджет соответствуют фильтру')
 
-def create(work,data):
+def create(work,data,rule=None,auto=False):
     spec=validate(data)
+    if rule:spec['watch']=rule['id']
+    if auto:spec['auto']=True
     allowed={s['id'] for s in PUBLIC_SOURCES}|{f['id'] for f in work.db.list('feed') if f.get('dataset')!='awards'}
     if any(s not in allowed for s in spec['sources']):raise ValueError('Неизвестный источник автопоиска')
-    key=str(data.get('id') or uuid.uuid4().hex)
-    if data.get('id') and not work.db.get('hunt',key):raise ValueError('Поиск не найден')
+    key='watch-'+rule['id'] if rule else str(data.get('id') or uuid.uuid4().hex)
+    if data.get('id') and not rule and not work.db.get('hunt',key):raise ValueError('Поиск не найден')
     previous=work.db.get('hunt',key,{})
     if any(t['kind']=='hunt' and t['target']==key and t['state'] in ('queued','running') for t in work.db.list('task')):raise ValueError('Этот поиск уже выполняется')
     queries=[spec['query']] if spec['query'] else CATEGORIES[spec['category']]['queries']
+    if rule:queries=[k.strip()[:250] for k in str(rule.get('keywords','')).split(',') if k.strip()][:4] or ['']
     from .relevance import words,subject
     tokens=words(spec['query'])
     if len(tokens)>1 and not any(c.isdigit() for c in spec['query']) and spec['category']!='custom':
@@ -391,6 +396,7 @@ def preorders(payload,page):
                  'budget':item.get('amount'),'status':'Открыт','enstru':item.get('enstru'),'city':city,
                  'raw_spec':'\n'.join(filter(None,conditions)),'deadline':order.get('expires_at')}
             row=normalize_tender(raw,'OMarket · Tenderbot')
+            row.update(method='Электронный магазин',published_at=str(order.get('created_at') or ''))
             row.update(id=digest(['public_omarket',number,item.get('id') or title])[:32],provider='public_omarket',
                 delivery_term=str(item.get('supply_date') or '')[:500],conditions=flags,combined=len(products)>1)
             rows.append(row)
@@ -403,6 +409,14 @@ def read_page(work,page,spec):
         return preorders(request_json('https://api.tenderbot.kz/api/preorders/list?page='+str(page['page']),timeout=14),page['page'])
     if source=='public_samruk':
         return samruk_listing(samruk_data(page['url'],network),page,spec)
+    token=work.app.server_settings().get('goszakup_token') if source=='public_goszakup' else ''
+    if token:
+        from . import ows
+        try:
+            return ows.search(token,page['query'],spec['active_only'],int(page['url'][4:]) if page['url'].startswith('ows:') else 0)
+        except Exception:
+            if page['url'].startswith('ows:'):raise
+            page['note']='Госзакуп · официальный API не ответил, лоты взяты с открытой страницы. Проверьте токен в «Подключениях».'
     if source.startswith('public_'):
         html,final=network.get(page['url'])
         return parse_listing(html,final,source)
@@ -421,6 +435,29 @@ def save_progress(work,run,task):
         run['spec']['scheduled']=current.get('spec',run['spec'])['scheduled']
         work.db.put('hunt',run)
         return True
+
+def wanted(work,row,spec):
+    from .workspace import filtered
+    rule=work.db.get('rule',spec['watch'])
+    return bool(rule and filtered(row,rule))
+
+def announce_run(work,run,rows):
+    """A repeated search tells only about lots it has not shown before."""
+    from .delivery import announce,remember
+    spec=run['spec']
+    if spec.get('watch'):
+        rule=work.db.get('rule',spec['watch'])
+        if rule and rule.get('enabled'):announce(work,'rule-'+rule['id'],rule['name'],rows)
+    elif spec.get('scheduled'):
+        if spec.get('auto'):announce(work,'hunt-'+run['id'],spec['name'],rows)
+        else:remember(work,'hunt-'+run['id'],rows)
+
+def watch(work,rule):
+    """Run a saved search by itself, not only inside the searches made by hand."""
+    spec={'category':'all','query':'','region':rule.get('region') or '','exclude':rule.get('exclude') or '','codes':rule.get('codes') or '',
+          'min_budget':rule.get('min_budget'),'max_budget':rule.get('max_budget'),'active_only':rule.get('active_only',True),
+          'pages_per_query':1,'max_details':10,'name':rule['name']}
+    return create(work,spec,rule=rule,auto=True)
 
 def step(work,task):
     run=work.db.get('hunt',task['target'])
@@ -444,6 +481,7 @@ def step(work,task):
             run['seen_pages'].append(marker)
             try:
                 rows,cursor=future.result()
+                if page.get('note'):run['notices'].append(page['note'])
                 if source=='public_omarket':
                     run['notices'].append('OMarket · фильтры применены к открытым страницам Tenderbot. Для полного списка используйте кабинет поставщика.')
                 status['pages']+=1;status['count']+=len(rows);status['state']='ok';run['pages_read']+=1;run['scanned']+=len(rows)
@@ -451,10 +489,13 @@ def step(work,task):
                 for row in rows:
                     verdict,reason=match(row,spec)
                     if verdict=='excluded':run['excluded']+=1;continue
+                    if spec.get('watch') and not wanted(work,row,spec):run['excluded']+=1;continue
                     if row['id'] not in known and len(known)<500:
+                        saved=work.db.get('tender',row['id'],{}) if spec.get('auto') and not row.get('detail_checked_at') else {}
+                        if saved.get('detail_checked_at'):row=work.refreshed(saved,row)
                         row.update(search_verdict=verdict,search_reason=reason)
                         known[row['id']]=row
-                        if row.get('provider') in ('public_mitwork','public_goszakup','public_samruk') and len(run['detail_queue'])+run.get('details_read',0)<spec['max_details']:
+                        if not row.get('detail_checked_at') and row.get('provider') in ('public_mitwork','public_goszakup','public_samruk') and len(run['detail_queue'])+run.get('details_read',0)<spec['max_details']:
                             run['detail_queue'].append(row['id'])
                 run['items']=list(known.values())
                 if len(known)>=500:run['notices'].append('Сохранено не более 500 кандидатов. Уточните категорию, регион или запрос.')
@@ -495,13 +536,14 @@ def step(work,task):
                 if saved.get('detail_checked_at','')>=run['started_at'] and not item.get('detail_checked_at'):
                     kept[i]=saved
             work.ingest(kept,'autosearch')
+            announce_run(work,run,kept)
         matches=sum(r['search_verdict']=='match' for r in kept)
         run['match_count']=matches;run['review_count']=len(kept)-matches
         if not any(s.get('state')=='ok' for s in run['sources'].values()):
             run['state']='unavailable';message='Источники недоступны. Это не означает отсутствие тендеров.'
         else:message=f'Найдено подходящих лотов: {matches}. Требуют уточнения: {len(kept)-matches}.'
         task.update(state='done',message=message)
-        work.notify('hunt-'+run['id']+'-'+run['started_at'],'Автопоиск: '+spec['name'],message)
+        if not spec.get('auto'):work.notify('hunt-'+run['id']+'-'+run['started_at'],'Автопоиск: '+spec['name'],message)
     save_progress(work,run,task)
 
 def public_run(run):

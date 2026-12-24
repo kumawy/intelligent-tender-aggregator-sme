@@ -23,7 +23,7 @@ new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType ==
 export const state = (k, h, p, btns = '', more = '') => stateRaw(k, h, p, btns, more);
 
 /* ---------- память интерфейса: своя у каждого аккаунта. Рабочие данные живут на сервере ---------- */
-export const F0 = () => ({q: '', r: [], pl: [], calc: [], min: '', max: '', due: 0, exp: true, hid: false});
+export const F0 = () => ({q: '', r: [], pl: [], m: [], st: [], calc: [], min: '', max: '', due: 0, exp: true, hid: false});
 export const GF0 = () => ({av: [], min: '', max: ''});
 const V0 = () => ({tab: 'fit', sort: 'due', rev: false, gtab: 'all', gsort: 'fit', grev: false, gf: GF0(), cols: {}, gcols: {}, f: F0(), seen: [], recent: [], wview: 'board', gview: 'grid', ctype: 'lots', cdiff: false, pw: 0, sp: {}});
 export const V = V0();

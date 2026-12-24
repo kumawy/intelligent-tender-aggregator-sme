@@ -12,3 +12,5 @@ TenderScout-KZ-*.exe
 release/*.zip
 release/*.sha256
 assets/ocr/*.onnx
+assets/match/models/
+evaluation/results/
