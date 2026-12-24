@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#335bdb"><title>TenderScout — рабочий центр</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/workspace.css"><script src="/workspace.js" defer></script><script src="/workspace_plus.js" defer></script><link rel="stylesheet" href="/workspace_plus.css"><link rel="stylesheet" href="/unified.css"><script src="/unified.js" defer></script></head>
+<body>
+<aside class="rail">
+  <a class="brand" href="/workspace"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#315ae3"/><path d="M6 10h24l-4 5H15l-4 5z" fill="white"/><path d="M15 17h10l-10 12z" fill="#b5e6ff"/></svg>TenderScout</a>
+  <nav aria-label="Разделы">
+   <span>Закупки</span>
+   <button data-tab="hunt" class="active">Единый поиск</button>
+   <button data-tab="overview">Мои лоты</button>
+   <button data-tab="suppliers">Поставщики</button>
+   <button data-tab="tenders">Мониторинг</button>
+   <span>Подготовка</span>
+   <button data-tab="economy">Экономика</button>
+   <button data-tab="documents">Документы</button>
+   <button data-tab="operations">Рабочее место</button>
+   <button data-tab="activity">Задачи <b id="alert-count"></b></button>
+   <span>Управление</span>
+   <button data-tab="company">Моя компания</button>
+   <button data-tab="settings">Подключения</button>
+  </nav>
+  <div class="rail-foot"><i>KZ</i><div>Казахстан · ₸<small id="version"></small></div></div>
+</aside>
+<div class="frame">
+<header><div><h1 id="heading">Поиск закупок</h1></div>
+ <div class="header-actions"><button type="button" class="btn secondary" data-u="import">Импорт лота</button><button class="btn secondary" id="refresh" title="Обновить данные" aria-label="Обновить данные">Обновить</button></div>
+</header><div class="lot-bar"><label for="active-lot">Работаем с лотом</label><select id="active-lot"><option value="">Выберите сохранённый лот</option></select><button id="prepare" class="btn primary">Подготовить автоматически</button></div><div id="connection-notice" class="notice" hidden></div><main id="content" ><div class="empty">Загружаем рабочее пространство…</div></main></div>
+<dialog id="editor"><div class="dialog-head"><h2 id="editor-title"></h2><button class="close" id="close-editor" aria-label="Закрыть">×</button></div><div id="editor-content"></div></dialog><div id="toast" role="status" hidden></div>
+</body></html>

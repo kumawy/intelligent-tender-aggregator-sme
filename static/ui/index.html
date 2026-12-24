@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru" class="boot">
+<head>
+<meta charset="utf-8">
+<title>TenderScout KZ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.svg">
+<script src="/ui/theme.js"></script>
+<link rel="preload" href="/ui/onest-500-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ui/font.css">
+<link rel="stylesheet" href="/ui/style.css">
+<link rel="stylesheet" href="/ui/site.css">
+<link rel="stylesheet" href="/ui/live.css">
+<!-- логика прежнего рабочего центра: запросы, задачи, формы. Экраны рисует /ui/main.js -->
+<script src="/workspace.js" defer></script>
+<script src="/workspace_plus.js" defer></script>
+<script src="/unified.js" defer></script>
+<script type="module" src="/ui/main.js"></script>
+</head>
+<body>
+<div id="app" class="min">
+  <aside>
+    <div class="head"><a class="logo" href="#lots" aria-label="TenderScout KZ, к списку лотов">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><g class="needle"><path d="M31 4 18.200 32l-4.300-10.300z" fill="#1ca88a"/><path d="M4 16.800l9.900 4.900L18.200 32z" fill="#0f3d36"/></g></svg>
+      <span>TenderScout <small>KZ</small></span></a></div>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#lots" data-nav="lots" title="Лоты"><svg class="i ln"><use href="#i-list"/></svg><svg class="i fl"><use href="#i-list-f"/></svg><span class="lbl">Лоты</span><b id="nLots"></b></a>
+      <a href="#work" data-nav="work" title="В работе"><svg class="i ln"><use href="#i-flag"/></svg><svg class="i fl"><use href="#i-flag-f"/></svg><span class="lbl">В работе</span><b id="nWork"></b></a>
+      <a href="#suppliers" data-nav="suppliers" title="Поставщики"><svg class="i ln"><use href="#i-supp"/></svg><svg class="i fl"><use href="#i-supp-f"/></svg><span class="lbl">Поставщики</span></a>
+      <a href="#money" data-nav="money" title="Деньги"><svg class="i ln"><use href="#i-cash"/></svg><svg class="i fl"><use href="#i-cash-f"/></svg><span class="lbl">Деньги</span></a>
+      <a href="#watch" data-nav="watch" title="Мониторинг"><svg class="i ln"><use href="#i-watch"/></svg><svg class="i fl"><use href="#i-watch-f"/></svg><span class="lbl">Мониторинг</span></a>
+      <a href="#tasks" data-nav="tasks" title="Задачи"><svg class="i ln"><use href="#i-task"/></svg><svg class="i fl"><use href="#i-task-f"/></svg><span class="lbl">Задачи</span><b id="alerts"></b></a>
+      <a href="#company" data-nav="company" title="Компания"><svg class="i ln"><use href="#i-comp"/></svg><svg class="i fl"><use href="#i-comp-f"/></svg><span class="lbl">Компания</span></a>
+      <a href="#service" data-nav="service" title="Сервис"><svg class="i ln"><use href="#i-serv"/></svg><svg class="i fl"><use href="#i-serv-f"/></svg><span class="lbl">Сервис</span></a>
+    </nav>
+    <div class="foot">
+      <a class="fresh" id="fresh" href="#watch"><i></i><span></span></a>
+      <button id="ava" aria-label="Профиль и компания" aria-expanded="false"><span class="ava"></span><span class="lbl" id="who"></span><svg class="i lbl"><use href="#i-down"/></svg></button>
+    </div>
+  </aside>
+  <div id="wrap">
+    <header>
+      <form class="search" role="search"><div class="seg" role="group" aria-label="Что искать"><button type="button" data-kind="lots" aria-pressed="true">Тендеры</button><button type="button" data-kind="goods" aria-pressed="false">Товары</button></div><i class="sdiv"></i><svg class="i"><use href="#i-find"/></svg><label class="sr" for="q">Поиск</label><input id="q" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Товар, модель или ссылка на тендер"><kbd>Ctrl K</kbd><button type="button" id="sclear" tabindex="-1" aria-label="Очистить поиск"><svg class="i"><use href="#i-x"/></svg></button><div id="sug" hidden></div></form>
+      <div class="right"><button class="ico" id="cmpb" title="Сравнение"><svg class="i"><use href="#i-cmp"/></svg><b id="nCmp" class="num"></b></button><button class="ico" id="thm"><svg class="i"><use href="#i-moon"/></svg></button><button class="ico bell" id="bell" aria-label="Уведомления"><svg class="i"><use href="#i-bell"/></svg></button></div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="pop" hidden></div>
+<dialog id="editor" aria-labelledby="editor-title"><div class="dialog-head"><h2 id="editor-title"></h2><button type="button" class="ico" id="close-editor" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div><div id="editor-content"></div></dialog>
+<!-- опоры прежнего слоя логики: он пишет сюда, человек этого не видит -->
+<div id="stubs" hidden><span id="heading"></span><select id="active-lot"></select><button id="prepare"></button><button id="refresh"></button><button data-u="import"></button><button data-tab="operations"></button><b id="alert-count"></b><span id="version"></span><div id="connection-notice"></div><div id="content"></div><details id="more-filters"></details><div id="toast-old"></div></div>
+<svg class="spr" width="0" height="0" aria-hidden="true"><defs>
+<symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="17" rx="3.500"/><path d="M8 8.500h8M8 12.500h8M8 16.500h4"/></symbol>
+<symbol id="i-list-f" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="17" rx="3.500" fill="currentColor"/><path class="cut" d="M8 8.500h8M8 12.500h8M8 16.500h4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><rect x="3.500" y="7.500" width="17" height="12.500" rx="3"/><path d="M8.500 7.500V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.500M3.500 12.500c5 2.600 12 2.600 17 0"/></symbol>
+<symbol id="i-flag-f" viewBox="0 0 24 24"><rect x="3.500" y="7.500" width="17" height="12.500" rx="3" fill="currentColor"/><path d="M8.500 7.500V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.500"/><path class="cut" d="M4.500 13c4.600 2.200 10.400 2.200 15 0"/></symbol>
+<symbol id="i-comp" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M9.500 8h.01M14.500 8h.01M9.500 12h.01M14.500 12h.01M10 20.500v-4h4v4"/></symbol>
+<symbol id="i-comp-f" viewBox="0 0 24 24"><rect x="5" y="3.500" width="14" height="17" rx="3" fill="currentColor"/><path class="cut" d="M9.500 8h.01M14.500 8h.01M9.500 12h.01M14.500 12h.01M10 20.500v-4h4v4"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.300 4.900 3.200 17.300A2 2 0 0 0 4.900 20.300h14.200a2 2 0 0 0 1.700-3L13.700 4.900a2 2 0 0 0-3.400 0zM12 10v4M12 17v.01"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.500 14.300A8 8 0 0 1 9.700 4.500a8 8 0 1 0 9.800 9.800z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M18.400 5.600l-1.100 1.100M6.700 17.300l-1.100 1.100"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.500h4"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M8.500 4h7a2 2 0 0 1 2 2v14L12 16l-5.500 4V6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-cmp" viewBox="0 0 24 24"><path d="M12 3.500v17M8 20.500h8M5 6.500h14M5 6.500 2.200 14M5 6.500 7.800 14M2.200 14a2.800 2.800 0 0 0 5.600 0zM19 6.500 16.200 14M19 6.500l2.800 7.500M16.200 14a2.800 2.800 0 0 0 5.600 0z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-flt" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+<symbol id="i-cols" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M9.200 5v14M14.800 5v14"/></symbol>
+<symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M15 9V6.500A2.500 2.500 0 0 0 12.500 4h-6A2.500 2.500 0 0 0 4 6.500v6A2.500 2.500 0 0 0 6.500 15H9"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><path d="M12 7v6M12 16.500v.01"/><circle cx="12" cy="12" r="8.500"/></symbol>
+<symbol id="i-supp" viewBox="0 0 24 24"><path d="M3.500 6.500h10v10h-10zM13.500 10h4l3 3.500v3h-7"/><circle cx="7.500" cy="17.500" r="2"/><circle cx="16.500" cy="17.500" r="2"/></symbol>
+<symbol id="i-supp-f" viewBox="0 0 24 24"><path fill="currentColor" d="M3.500 6.500h10v10h-10zM13.500 10h4l3 3.500v3h-7z"/><circle class="cut" fill="currentColor" cx="7.500" cy="17.500" r="2.400"/><circle class="cut" fill="currentColor" cx="16.500" cy="17.500" r="2.400"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="3.500" y="6" width="17" height="13.500" rx="3"/><path d="M3.500 10.500h17M15.500 15h1.500"/></symbol>
+<symbol id="i-cash-f" viewBox="0 0 24 24"><rect x="3.500" y="6" width="17" height="13.500" rx="3" fill="currentColor"/><path class="cut" d="M4.500 10.500h15M15.500 15h1.500"/></symbol>
+<symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12 18 6"/></symbol>
+<symbol id="i-watch-f" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500" fill="currentColor"/><circle class="cut" cx="12" cy="12" r="4"/><path class="cut" d="M12 12 17.500 6.500"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="m8.500 12.300 2.500 2.500 4.500-5"/></symbol>
+<symbol id="i-task-f" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.500" fill="currentColor"/><path class="cut" d="m8.500 12.300 2.500 2.500 4.500-5"/></symbol>
+<symbol id="i-serv" viewBox="0 0 24 24"><path d="M4 7h7M15 7h5M4 17h3M11 17h9"/><circle cx="13" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+<symbol id="i-serv-f" viewBox="0 0 24 24"><path d="M4 7h7M15 7h5M4 17h3M11 17h9"/><circle cx="13" cy="7" r="2.200" fill="currentColor"/><circle cx="9" cy="17" r="2.200" fill="currentColor"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4.500H7a2.500 2.500 0 0 0-2.500 2.500v10A2.500 2.500 0 0 0 7 19.500h3M14.500 8l4 4-4 4M18 12H9.500"/></symbol>
+<symbol id="i-re" viewBox="0 0 24 24"><path d="M19.500 5v4.500H15M4.500 19v-4.500H9M19 9.500a7.500 7.500 0 0 0-13.300-1M5 14.500a7.500 7.500 0 0 0 13.300 1"/></symbol>
+</defs></svg>
+</body>
+</html>

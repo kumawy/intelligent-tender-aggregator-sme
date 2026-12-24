@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "TenderScout — товары из браузера",
+  "version": "1.4.0",
+  "description": "Перенос названий, видимых цен и ссылок из открытой страницы магазина в локальный TenderScout KZ.",
+  "permissions": ["activeTab", "scripting", "downloads"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "action": {"default_popup": "popup.html", "default_title": "Сохранить товары для TenderScout"}
+}

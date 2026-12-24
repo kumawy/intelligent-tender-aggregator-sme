@@ -1,0 +1,121 @@
+/* Живой сайт: то, чего не было в макете. Цвета и радиусы берутся из style.css */
+html.boot #app{visibility:hidden}
+.spr{position:absolute}.i .cut,symbol .cut{stroke:var(--cut,var(--card))}
+.scf{stop-color:var(--sc-f)}
+.error-text{color:var(--red);font-size:14px}.error-text:empty{display:none}
+.muted{color:var(--mute)}
+.ltr,.ph{display:grid;place-items:center;font-weight:700;color:var(--mute)}
+#wrap{position:relative}
+#off{position:absolute;left:50%;bottom:24px;translate:-50% 0;z-index:40;display:flex;align-items:center;gap:16px;max-width:min(680px,92%);padding:12px 14px 12px 20px;border-radius:20px;background:var(--amber-t);color:var(--c-5f4000);box-shadow:var(--pop)}
+#off .btn{background:var(--card);color:var(--ink)}
+
+/* строки списков в разделах */
+.lns{list-style:none;margin:8px 0 0;padding:0}
+.ln:is(li,div){display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.lns>li:last-child .ln,.lns>li.ln:last-child{border-bottom:0}
+.ln>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.ln b{font-weight:600}
+.la{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ln .la{justify-content:flex-end}.ln .btn{height:38px;padding:0 16px;font-size:14px}
+.pb>.la,.pb form+.la,section>.la,.lbody>.la{margin-top:14px}
+.ln.was b{font-weight:500;color:var(--mute)}.it .was{font-weight:500}
+.st{display:inline-block;font-size:13px;font-weight:600;white-space:nowrap}
+.pb{margin-top:22px}.pb h2{font-size:20px;margin:34px 0 6px}.pb>h2:first-child,.pb .narrow>h2:first-child,#settings-form>h2:first-child{margin-top:0}
+.pb h3{margin:24px 0 10px}
+.pact{margin-left:auto}.phead .pact .btn{margin-left:0}
+.phead+.tabs{margin-top:0}
+.figs{display:flex;flex-wrap:wrap;gap:14px 44px;margin-bottom:20px}.figs span{display:block;color:var(--mute);font-size:14px}.figs b{font-size:24px;letter-spacing:-.02em}.figs b.word{font-size:18px}
+.pb table.cat{margin-top:18px}
+.find{display:block;width:min(360px,100%);height:46px;margin:12px 0;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:inherit;font:inherit}
+.find:focus-visible{outline:0;border-color:var(--green);box-shadow:0 0 0 4px var(--tint2)}
+.ver{margin-top:32px}
+
+/* поля */
+.fields+.btn,.fields+.opts,.opts+.fields,.opts+.btn,.opt+.fields,.fields+.opt,form>.btn.main{margin-top:16px}
+.fields.one{grid-template-columns:1fr}.f.wide{grid-column:1/-1}
+.opts{display:grid;gap:2px;margin:10px -10px}.opts.row-o{display:flex;flex-wrap:wrap;gap:2px 8px}
+.f .box.ta{height:auto}.f textarea{flex:1;width:100%;min-height:92px;padding:12px 14px;border:0;outline:0;background:none;color:inherit;font:inherit;resize:vertical}
+.f .box.sel{position:relative}.f .box.sel select{flex:1;width:100%;height:100%;padding:0 40px 0 14px;border:0;outline:0;background:none;color:inherit;font:inherit;appearance:none;cursor:pointer;text-overflow:ellipsis}
+.f .box.sel option{background:var(--card);color:var(--ink)}
+.f .box.sel .i{position:absolute;right:12px;pointer-events:none;color:var(--mute)}
+.start{margin:0 auto}.start .form-actions{margin-top:18px}
+.form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+
+/* окно с формой */
+#editor{width:min(720px,calc(100vw - 48px));max-height:min(860px,calc(100vh - 48px));margin:auto;padding:0;border:0;border-radius:24px;background:var(--card);color:var(--ink);box-shadow:var(--pop);overflow:auto}
+#editor::backdrop{background:rgba(15,20,19,.42)}
+.dialog-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:16px;padding:20px 20px 12px 28px;background:var(--card)}
+.dialog-head h2{flex:1;font-size:22px}
+#editor-content{padding:4px 28px 28px}
+#editor-content>p:first-child{margin-top:0}
+#editor-content .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 16px}
+#editor-content .grid>:is(.span2,.wide){grid-column:1/-1}
+#editor-content :is(h3,h4){margin:22px 0 10px}
+#editor-content .btn.primary{background:var(--em);color:#fff}#editor-content .btn.primary:hover{background:var(--em-d)}
+#editor-content label:not(.opt):not(.f label):not(.drop){display:block;font-size:14px;font-weight:600}
+#editor-content input:not(.box input):not([type=checkbox]):not([type=radio]):not(.drop input){display:block;width:100%;margin-top:6px;padding:11px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:inherit;font:inherit}
+#editor-content :is(select,textarea):not(.box *){display:block;width:100%;margin-top:6px;padding:11px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:inherit;font:inherit}
+#editor-content pre,#editor-content .original4{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:14px;background:var(--fill);font:inherit;font-size:14px;max-height:280px;overflow:auto}
+#editor-content .source4,#editor-content .choices{display:flex;flex-wrap:wrap;gap:4px 12px}
+#editor-content .badge{font-weight:600;font-size:13px}
+#editor-content table{width:100%;border-collapse:collapse}#editor-content :is(td,th){padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+#editor-content form>.btn{margin-top:18px}
+
+/* список: строка о поиске */
+.runbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 28px 10px;font-size:14px;color:var(--mute)}
+.runbar .btn{height:36px;padding:0 14px;font-size:14px}
+.runs{min-width:280px}.hist{display:block}.morel{display:flex;margin:18px auto}
+.pp{padding:8px 12px;margin:0}
+.no-src :is(.src1,.gh .src),.no-gsum .gsum,.no-gchk .gchk{display:none!important}.goods .src1{padding-left:8px;font-size:15px}
+@container (max-width:960px){.goods .gsum{display:none!important}}
+@container (max-width:800px){.goods .row>:is(.src1,.gsum,.gchk){display:none!important}}
+.goods :is(.gsum,.gchk){font-size:15px}.goods .gsum{text-align:right}.goods .gchk{padding-left:8px}
+.lwait{display:grid;gap:14px;padding:8px 0}.lwait i{display:block;height:20px;border-radius:10px;background:var(--fill);animation:lw 1.2s ease-in-out infinite alternate}.lwait i:nth-child(1){width:52%;height:28px}.lwait i:nth-child(2){width:88%}.lwait i:nth-child(3){width:74%}.lwait i:nth-child(4){width:80%}
+@keyframes lw{to{background:var(--fill2)}}
+.skp i{animation:lw 1.2s ease-in-out infinite alternate}
+
+/* карточка лота */
+.orig{white-space:pre-line;overflow-wrap:anywhere;max-width:72ch}
+.prep{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;padding:16px 18px;border-radius:18px;background:var(--fill)}.prep .btn{grid-column:2;grid-row:1/3;background:var(--card)}
+.att{margin-bottom:16px}
+.lbody blockquote{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--fill);font-size:14px;white-space:pre-line}
+.lbody details>summary{cursor:pointer}.condition-form{margin:12px 0 8px}
+.calc-of{display:flex;align-items:center;gap:14px;margin:20px 0}.calc-of span>b{display:block}
+.conf{margin:16px -10px 0}
+.r-no p{margin:6px 0 0}.r-no .word{font-size:20px;font-weight:700}
+.drop.wait{opacity:.55;pointer-events:none}
+.offer .small{display:block}
+.sent{display:inline-flex;align-items:center;gap:8px;margin-left:auto;color:var(--emt);font-weight:600}
+.sell-t{width:100%}
+.w48{width:48px}.w96{width:112px}.w136{width:146px}.w150{width:160px}.wfoot{margin-top:18px}
+#site .s-ex{margin:14px 0 0;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.lwait i,.skp i{animation:none}}
+
+/* первый экран без поисков */
+.list .start{max-width:880px;margin:0 auto;padding:clamp(20px,7vh,72px) 28px 40px}
+.start h2{font-size:30px;letter-spacing:-.025em}.start>p{margin:8px 0 26px;font-size:16px;color:var(--mute)}
+.start .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.start .cats>button{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--fill);font-weight:600;text-align:left;transition:background .12s,transform .1s}
+.start .cats>button:hover{background:var(--fill2)}.start .cats>button:active{transform:scale(.98)}
+.start .cats .pic,.start .cats button:hover .pic{background:none}
+.start h3{margin:36px 0 12px}
+
+/* окно: ровные промежутки между блоками */
+#editor-content form>*+*{margin-top:16px}#editor-content form>a:first-child{display:inline-block}#editor-content form>input[type=hidden]{display:none!important}
+#editor-content form>.error-text:empty{margin:0}
+a.btn{text-decoration:none;color:inherit}a.btn.main{color:#fff}
+.lbody :is(.la,.bar2,.state)+section{margin-top:26px}.lbody .poll{padding-inline:0;margin-bottom:8px}.lbody .state{min-height:0;padding-block:20px}
+.lbody section>.btn:not(.text){margin-top:12px}
+
+/* фотография из магазина поверх рисунка: пока грузится или не загрузилась, виден рисунок */
+.pic .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;border-radius:inherit;background:#fff;opacity:0;transition:opacity .16s}.pic .ph.ok{opacity:1}
+.gp .pic:has(.ph){width:100%;height:100%}.gp .pic .ph{padding:12px;border-radius:20px}
+.row:hover .pic .ph.ok,.list:has([data-pick]:checked) .row .pic .ph.ok{opacity:.16}
+html.dark .pic .ph{filter:brightness(.8)}
+.gp{position:relative;overflow:hidden}.gp .pic:has(.ph){position:static;width:104px;height:104px}.gp .pic .ph{padding:10px}
+
+/* ритм разделов: заголовок держит текст рядом, блоки действий отходят */
+.pb :is(.f,.la,form,p,.figs,.fill,.lns,table,.note)+:is(p,.la,.note,.lns,table,form,.f){margin-top:16px}
+.pb :is(.f,.la,form,p,.fill,.lns,.reasons,.srcs)+h2{margin-top:36px}
+.pb h2+:is(p,.reasons,.srcs){margin-top:6px}.pb .note{margin-bottom:0}
+.goods .gh .sh{font-size:13px}

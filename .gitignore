@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+build/
+dist/
+*.spec
+artifacts/
+.pytest_cache/
+TenderScout-KZ.exe
+TenderScout-KZ-*.exe
+release/*.zip
+release/*.sha256
+assets/ocr/*.onnx
