@@ -164,3 +164,12 @@ html.dark .pic .ph{filter:brightness(.8)}
 
 /* подключения сайта */
 #cn-form details{border-bottom:1px solid var(--line)}#cn-form details>p{margin:0 0 14px}#cn-form details>.la{margin:18px 0 22px}#cn-form summary .small{font-weight:500}
+
+/* экраны без строки поиска: заголовок поднимается к кнопкам справа */
+#wrap.noq>header .search,#wrap.noq>header::before,#wrap.noq>header::after{display:none}
+#wrap.noq>header .right{margin-left:auto;border-radius:22px;background:var(--card)}
+#wrap.noq #main .page{padding-top:30px;scroll-padding-top:30px}
+#wrap.noq #main .page>.phead:first-child{padding-right:156px}
+#pop:has(#fpan [data-fsec=c]):not([hidden]){height:min(528px,calc(100vh - 200px))}
+#wrap.noq #main .page>.phead:first-child{align-items:flex-start}#wrap.noq #main .page>.phead:first-child>:is(.pact,.seg){margin-top:-5px}
+@media(max-width:1000px){#wrap.noq #main .page>.phead:first-child{flex-wrap:wrap}#wrap.noq #main .page>.phead:first-child>.pact{flex:0 0 calc(100% + 156px);margin:0 -156px 0 0}}

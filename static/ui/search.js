@@ -1,8 +1,8 @@
-// Поиск: строка сверху, подсказки, расширенный поиск, запуск опроса площадок и магазинов
-/* global S, U, post, api, launch, productsFor, catNames, portals, isActive, umoney */
-import {$, $$, esc, I, V, ui, keep, F0, GF0, norm, hit, pic, photo, M, N, dueT, when, parse, toast, fail, closePop, pop, plat, plural, editor, main, scr} from './core.js';
+// Поиск: строка сверху, подсказки, запуск опроса площадок и магазинов
+/* global S, U, launch, productsFor, portals, isActive */
+import {$, $$, esc, I, V, ui, keep, F0, GF0, norm, hit, pic, photo, M, N, dueT, when, parse, fail, closePop, plat, scr, int} from './core.js';
 import {LOTS, fromShops, pass, price, reindex} from './data.js';
-import {dialog, field, check, select, area, hooks} from './bridge.js';
+import {hooks} from './bridge.js';
 
 const sf = $('.search'), sq = $('#q'), sg = $('#sug');
 const seekK = () => ui.kind == 'lots' && ui.cur == 'compare' ? V.ctype : ui.kind;
@@ -14,11 +14,11 @@ const base = () => ({query: '', category: 'all', max_budget: '', min_budget: '',
 const remember = v => { if (!v || /^https?:/i.test(v)) return; V.recent = [v, ...V.recent.filter(x => norm(x) != norm(v))].slice(0, 5); keep(); };
 
 /* поиск на площадках */
-export const hunt = async (v, over = {}) => {
+export const hunt = async (v, over = {}, f = F0()) => {
   const form = {...base(), ...over, query: v.trim()}; remember(form.query); sugOff();
   try {
     if (/^https?:\/\//i.test(form.query)) { sq.value = ''; return await launch(form); }
-    ui.scope = 'run'; V.f = {...F0()}; V.tab = 'all'; ui.limit = 100; keep();
+    ui.scope = 'run'; V.f = f; V.tab = 'all'; ui.limit = 100; keep();
     const p = launch(form); if (ui.cur != 'lots') hooks.go('lots'); await p; reindex(); hooks.search();
   } catch (e) { fail(e); }
 };
@@ -29,31 +29,18 @@ export const shopHunt = async v => {
   V.gtab = 'all'; V.gf = GF0(); keep(); sq.value = '';
   const p = productsFor(null); if (ui.cur != 'goods') hooks.go('goods'); const at = scr(); if (at) at.scrollTop = 0; await p;
 };
-export const restart = () => hunt(U.form.query || '', U.form);
-
-/* расширенный поиск */
-export const searchForm = (v = U.form) => {
-  v = {...base(), ...v}; const cats = Object.fromEntries(Object.entries(S.data.categories).map(([k, x]) => [k, k == 'all' ? 'Все категории' : x.name]));
-  const many = (name, items, on) => `<div class="opts">${items.map(x => `<label class="opt"><input type="checkbox" name="${name}" value="${esc(x.id)}" ${on.includes(x.id) ? 'checked' : ''}><span>${esc(x.name)}</span></label>`).join('')}</div>`;
-  dialog('Поиск на площадках', `<form id="sform" novalidate><div class="fields">
-   ${field('query', 'Товар или модель', v.query, 'text', 'maxlength="250"')}${select('category', 'Категория', v.category || 'all', cats)}
-   ${field('min_budget', 'Сумма лота от', v.min_budget || '', 'number', 'min="0" step="any" placeholder="0"', '₸')}${field('max_budget', 'Сумма лота до', v.max_budget || '', 'number', 'min="0" step="any" placeholder="Любая"', '₸')}
-   ${field('region', 'Регион', v.region || '', 'text', 'maxlength="100" placeholder="Весь Казахстан"')}${field('exclude', 'Без слов', v.exclude || '')}</div>
-   <div class="opts">${check('active_only', 'Только с открытым приёмом заявок', v.active_only !== false)}${check('scheduled', 'Повторять каждые 30 минут, пока программа запущена', !!v.scheduled)}${check('web', 'Сразу искать поставщиков', v.web !== false)}</div>
-   <h3>Где искать лоты</h3>${many('source', portals(), v.sources)}<h3>Где искать товары</h3>${many('shop', S.data.sources, v.shops)}
-   <details><summary>Точные условия${I('down')}</summary><div class="fields">${field('codes', 'Коды ЕНСТРУ', v.codes || '')}${field('model', 'Точная модель', v.model || '')}${field('quantity', 'Количество товара', v.quantity || 1, 'number', 'min="0.001" step="any"')}${select('unit', 'Единица', v.unit || 'шт', Object.fromEntries(['шт', 'комплект', 'упаковка', 'пачка', 'кг', 'л', 'м', 'м²', 'рулон'].map(x => [x, x])))}${field('pages_per_query', 'Страниц на каждой площадке', v.pages_per_query || 1, 'number', 'min="1" max="10"')}${field('max_details', 'Открыть карточек для уточнения', v.max_details ?? 3, 'number', 'min="0" max="100"')}${area('requirements', 'Характеристики, по одной в строке', v.requirements || '')}</div></details>
-   <div class="error-text" id="sf-err" role="alert"></div><div class="form-actions"><button class="btn main" type="submit">Искать</button></div></form>`);
+export const restart = () => hunt(U.form.query || '', U.form, V.f);
+// Фильтры отбирают уже найденное. Эти условия умеют и сами площадки: с ними на первую страницу попадут другие лоты
+const asked = () => {
+  const f = V.f, run = ui.scope == 'run' ? U.run?.spec : null, o = {}; if (V.tab == 'saved' || ui.scope == 'orders' || lotsBusy()) return null;
+  if (f.min || f.max) Object.assign(o, {min_budget: int(f.min) || '', max_budget: int(f.max) || ''});
+  if (f.c) o.category = f.c; if (f.ex.trim()) o.exclude = f.ex.trim();
+  if (f.pl.length) { const ids = portals().filter(s => f.pl.includes(plat(s.id, s.name).n)).map(s => s.id); if (ids.length) o.sources = ids; }
+  const same = k => run && (k == 'sources' ? o[k].every(x => run.sources.includes(x)) : k == 'max_budget' ? (o[k] || 1e12) == run[k] : k == 'min_budget' ? (o[k] || 0) == run[k] : o[k] == run[k]);
+  return Object.keys(o).some(k => !same(k)) ? o : null;
 };
-sfSubmit();
-function sfSubmit() {
-  editor.addEventListener('submit', e => {
-    if (e.target.id != 'sform') return; e.preventDefault(); e.stopImmediatePropagation();
-    const d = new FormData(e.target), v = Object.fromEntries(d); for (const k of ['web', 'active_only', 'scheduled']) v[k] = d.has(k);
-    v.sources = d.getAll('source'); v.shops = d.getAll('shop'); delete v.source; delete v.shop;
-    const err = !v.sources.length ? 'Отметьте хотя бы одну площадку' : v.max_budget && +v.min_budget > +v.max_budget ? 'Сумма «от» больше суммы «до»' : v.category == 'custom' && !v.query.trim() ? 'Укажите название товара' : '';
-    if (err) return $('#sf-err').textContent = err; editor.close(); sq.value = ''; hunt(v.query, v);
-  }, true);
-}
+export const canAsk = () => !!asked();
+export const askAgain = () => { const o = asked(); if (!o) return; const run = ui.scope == 'run', {name, ...form} = run ? U.form : {}; return hunt((run ? U.form.query : V.f.q) || '', {...form, ...o, scheduled: false}, {...V.f, q: run ? V.f.q : ''}); };
 
 /* ---------- плавающая строка с подсказками ---------- */
 let so = [], si = -1;
@@ -66,7 +53,7 @@ const sugOn = () => {
   if (!q) {
     top = V.recent.length ? '<div class="shd"><span>Недавние</span><button type="button" data-sclr>Очистить</button></div>' : '<p class="snone">Здесь появятся ваши недавние запросы</p>';
     const li = V.recent.map((v, i) => opt(`${I('time')}<span class="sv">${esc(v)}</span>`, () => seek(v), `<button type="button" class="sx" tabindex="-1" data-sx="${i}" aria-label="Убрать запрос: ${esc(v)}">${I('x')}</button>`)).join('');
-    top += `<ul role="listbox" id="sl" aria-label="Недавние запросы"><span class="shl"></span>${li}${Gd ? '' : opt(`${I('flt')}<span class="sv">Расширенный поиск</span>`, () => { sugOff(); sq.blur(); searchForm(); })}</ul>`;
+    top += `<ul role="listbox" id="sl" aria-label="Недавние запросы"><span class="shl"></span>${li}</ul>`;
   } else if (/^https?:\/\//i.test(q)) {
     top = `<ul role="listbox" id="sl" aria-label="Ссылка"><span class="shl"></span>${opt(`${I('link')}<span class="sv">Открыть лот по этой ссылке</span>`, () => { sugOff(); sq.blur(); hunt(q); })}</ul>`;
   } else {
@@ -98,7 +85,7 @@ sq.addEventListener('keydown', e => {
   else if (e.key == 'Tab') sugOff();
 });
 document.addEventListener('pointerdown', e => { if (!sg.hidden && !sf.contains(e.target)) sugOff(); });
-sf.addEventListener('submit', e => { e.preventDefault(); e.stopImmediatePropagation(); const v = sq.value.trim(); sugOff(); if (seekK() == 'goods') return shopHunt(v); if (!v) return searchForm(); hunt(v); });
+sf.addEventListener('submit', e => { e.preventDefault(); e.stopImmediatePropagation(); const v = sq.value.trim(); sugOff(); if (seekK() == 'goods') return shopHunt(v); if (v) hunt(v); });
 export const clearQ = () => { sq.value = ''; };
 export const runName = () => U.query || U.run?.spec?.name || 'Все категории';
 export const runWhen = () => U.run ? when(parse(U.run.started_at)) : '';

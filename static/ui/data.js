@@ -1,6 +1,6 @@
 // Данные: переводит ответы сервера в строки списка и хранит пометки. Имена S, U, P объявлены прежним слоем логики.
 /* global S, U, P, api, post, h, labels, sellers4, products4 */
-import {$, V, ui, town, parse, plat, toast, fail, keep, M, N, esc, plural, dm, left, hit, int, ru} from './core.js';
+import {$, V, ui, town, parse, plat, toast, fail, keep, M, N, esc, plural, dm, left, hit, int, ru, norm} from './core.js';
 
 import {hooks} from './bridge.js';
 export const B = {marks: {}, rows: [], goods: [], lots: {}, stages: ['Изучаю', 'Считаю', 'Готовлю', 'Подано', 'Выиграли', 'Проиграли'], cat: null};
@@ -89,7 +89,11 @@ export const price = p => p.price ? (p.price_kind == 'from' ? 'от ' : '') + (p
 export const DUE = [[0, 'Любой срок'], [3, 'До 3 дней'], [7, 'До недели'], [30, 'До месяца']];
 export const CALC = {done: ['Прибыль рассчитана', l => gain(l) != null], plus: ['В плюсе', l => gain(l) > 0], none: ['Без расчёта', l => gain(l) == null]};
 export const scoped = () => ui.scope == 'run' && U.run ? (ids => all.filter(l => ids.has(l.id)))(new Set((U.run.items || []).map(x => x.id))) : ui.scope == 'orders' ? (ids => all.filter(l => ids.has(l.id)))(new Set(U.orders.map(x => x.id))) : all;
-export const pass = (l, f, skip) => (skip == 'q' || !f.q || hit([l.n, l.c, l.r, l.num, l.raw.enstru].join(' '), f.q)) && (skip == 'r' || !f.r.length || f.r.includes(l.reg)) && (skip == 'pl' || !f.pl.length || f.pl.includes(l.pl.n)) && (skip == 'm' || !f.m.length || f.m.includes(l.m)) && (skip == 'st' || !f.st.length || f.st.includes(l.st)) && (skip == 'calc' || !f.calc.length || f.calc.some(k => CALC[k][1](l))) &&
+// категорию узнаём по началу слов в названии: «шин» это шина, но не машина
+const CATS = {};
+export const inCat = (l, k) => { const t = S.data.categories[k]?.terms; if (!t) return true; CATS[k] ||= new RegExp('(^|[^a-zа-яёәғқңөұүһі])(' + t.join('|') + ')', 'i'); return CATS[k].test(l.n); };
+const free = (l, no) => { const t = norm([l.n, l.raw.raw_spec, l.raw.enstru].join(' ')); return !no.split(',').map(w => norm(w).trim()).some(w => w && t.includes(w)); };
+export const pass = (l, f, skip) => (skip == 'c' || !f.c || inCat(l, f.c)) && (skip == 'ex' || !f.ex || free(l, f.ex)) && (skip == 'q' || !f.q || hit([l.n, l.c, l.r, l.num, l.raw.enstru].join(' '), f.q)) && (skip == 'r' || !f.r.length || f.r.includes(l.reg)) && (skip == 'pl' || !f.pl.length || f.pl.includes(l.pl.n)) && (skip == 'm' || !f.m.length || f.m.includes(l.m)) && (skip == 'st' || !f.st.length || f.st.includes(l.st)) && (skip == 'calc' || !f.calc.length || f.calc.some(k => CALC[k][1](l))) &&
   (skip == 'sum' || (!f.min || l.sum >= int(f.min)) && (!f.max || l.sum && l.sum <= int(f.max))) && (skip == 'due' || !f.due || l.due && l.due > new Date && left(l.due) <= f.due) && (!f.exp || !l.due || l.due > new Date || mk(l.id).stage != null) && (f.hid || !mk(l.id).hidden);
 export const inTab = (l, t) => t == 'all' || (t == 'fit' ? l.v == 'match' || !l.v && !!l.lid : !!mk(l.id).saved);
 const LS = {due: (a, b) => (a.due || 9e15) - (b.due || 9e15), sum: (a, b) => (b.sum || -1) - (a.sum || -1), new: (a, b) => (b.pub || 0) - (a.pub || 0), name: (a, b) => ru(a.n, b.n), reg: (a, b) => ru(a.r || 'яя', b.r || 'яя')};
@@ -101,4 +105,4 @@ export const found = (t = V.tab) => {
   const no = V.sort == 'due' ? l => !l.due : V.sort == 'sum' ? l => !l.sum : () => false;
   return a.sort((x, y) => no(x) - no(y) || (LS[V.sort] || LS.due)(x, y) * k);
 };
-export const dirty = () => { const f = V.f; return !!(f.q || f.min || f.max || f.due || f.r.length || f.pl.length || f.m.length || f.st.length || f.calc.length); };
+export const dirty = () => { const f = V.f; return !!(f.q || f.c || f.ex || f.min || f.max || f.due || f.r.length || f.pl.length || f.m.length || f.st.length || f.calc.length); };

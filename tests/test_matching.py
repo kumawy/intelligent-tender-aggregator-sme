@@ -224,6 +224,14 @@ class GoszakupTests(AppCase):
         self.assertIn("API не ответил", page["note"])
 
 
+class EmptyPageTests(unittest.TestCase):
+    def test_nothing_found_is_not_a_failure(self):
+        for source, text in (("public_goszakup", "Показано c 1 по 0 из 0 записей"), ("public_tenderplus", "К сожалению по запросу тендеров не найдено.")):
+            self.assertEqual(autosearch.parse_listing(f"<p>{text}</p>", "https://example.kz/", source)[0], [])
+        with self.assertRaises(ValueError):
+            autosearch.parse_listing("<p>Показано c 1 по 10 из 10 записей</p>", "https://example.kz/", "public_goszakup")
+
+
 class EvaluationTests(Case):
     def test_metrics(self):
         grades = {**{f"a{i}": 0 for i in range(28)}, "good": 2, "half": 1}

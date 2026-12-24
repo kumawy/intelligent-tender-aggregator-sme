@@ -158,7 +158,7 @@ def parse_listing(html, url, source):
                'city':'; '.join(p for p in places if p.casefold() not in VOID_VALUES),'deadline':deadline},'TenderPlus')
             row.update(provider=source,listing_url=url,deadline_precision='date' if deadline else '',budget_basis='Сумма открытого каталога; сверить с оригиналом')
             rows.append(row)
-    if not rows and not any(t in tree.text().casefold() for t in ('ничего не найдено','не найдено ни','нет результатов','нет данных','0 лотов','по вашему запросу','ничего не найден','не найдено записей')):
+    if not rows and not any(t in tree.text().casefold() for t in ('ничего не найдено','не найдено ни','нет результатов','нет данных','0 лотов','по вашему запросу','ничего не найден','не найдено записей','из 0 записей','тендеров не найдено')):
         raise ValueError('Каталог не предоставил читаемые лоты. Возможны вход, изменение страницы или ограничение доступа')
     return rows,next_page(tree,url)
 

@@ -4,7 +4,6 @@
 import {editor, $, $$, esc, I, N, M, V, ui, tabs, bars, plural, goodsN, lots, state, main, logo, plat, when, parse, dm, un, toast, fail, busy, out, hit} from './core.js';
 import {B, lot, loadMatch} from './data.js';
 import {btn, plusButton, field, check, select, area, line, note, badge, hooks, ask, dialog, context} from './bridge.js';
-import {searchForm} from './search.js';
 import {per} from './goods.js';
 import {lotTabs} from './list.js';
 
@@ -33,7 +32,7 @@ const viewSuppliers = () => {
 
 /* ---------- лоты: за чем следим и прошлые поиски ---------- */
 const viewWatch = () => { const d = S.data; page('Слежу за лотами', 'Проверяем площадки каждые 30 минут, пока программа запущена', d.rules.length ? btn('Добавить', 'rule', '', 'primary') : '', lotTabs('watch') + `<div class="pb">${d.rules.length ? ul(d.rules.map(r => line(r.name, [r.keywords ? 'слова: ' + r.keywords : 'любые слова', r.region, r.min_budget ? 'от ' + M(r.min_budget) : '', r.max_budget ? 'до ' + M(r.max_budget) : '', r.enabled ? '' : 'выключен'].filter(Boolean).join(', '), btn('Изменить', 'rule', r.id) + btn('Удалить', 'delete-rule', r.id)))) : state('find', 'Вы ещё ни за чем не следите', 'Задайте слова, регион и сумму. Когда появится такой лот, придёт уведомление.', btn('Следить за лотами', 'rule', '', 'primary'))}</div>`); };
-const viewRuns = () => { const d = S.data; page('Прошлые поиски', '', '', lotTabs('runs') + `<div class="pb">${d.hunts.length ? ul(d.hunts.map(r => line(r.spec.name, `${when(parse(r.started_at))}, ${['queued', 'running'].includes(r.state) ? 'идёт' : r.state == 'unavailable' ? 'площадки не ответили' : r.state == 'cancelled' ? 'остановлен' : `подходит ${N(r.match_count || 0)}, сверить ${N(r.review_count || 0)}`}${r.spec.scheduled ? ', повторяется каждые 30 минут' : ''}`, `<button class="btn" data-hist="${esc(r.id)}">Открыть</button><button class="btn" data-sched="${esc(r.id)}" data-on="${r.spec.scheduled ? 1 : ''}">${r.spec.scheduled ? 'Не повторять' : 'Повторять'}</button>`))) : state('find', 'Поисков ещё не было', 'Найдите товар, и поиск сохранится здесь.', '<button class="btn main" data-newsearch>Новый поиск</button>')}</div>`); };
+const viewRuns = () => { const d = S.data; page('Прошлые поиски', '', '', lotTabs('runs') + `<div class="pb">${d.hunts.length ? ul(d.hunts.map(r => line(r.spec.name, `${when(parse(r.started_at))}, ${['queued', 'running'].includes(r.state) ? 'идёт' : r.state == 'unavailable' ? 'площадки не ответили' : r.state == 'cancelled' ? 'остановлен' : `подходит ${N(r.match_count || 0)}, сверить ${N(r.review_count || 0)}`}${r.spec.scheduled ? ', повторяется каждые 30 минут' : ''}`, `<button class="btn" data-hist="${esc(r.id)}">Открыть</button><button class="btn" data-sched="${esc(r.id)}" data-on="${r.spec.scheduled ? 1 : ''}">${r.spec.scheduled ? 'Не повторять' : 'Повторять'}</button>`))) : state('find', 'Поисков ещё не было', 'Найдите товар, и поиск сохранится здесь.', '<button class="btn main" data-focusq>Новый поиск</button>')}</div>`); };
 
 /* ---------- уведомления: открываются из колокольчика ---------- */
 // куда присылать новые лоты и сроки. Канал без ключей видит только владелец сайта: он может его настроить

@@ -23,7 +23,7 @@ new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType ==
 export const state = (k, h, p, btns = '', more = '') => stateRaw(k, h, p, btns, more);
 
 /* ---------- память интерфейса: своя у каждого аккаунта. Рабочие данные живут на сервере ---------- */
-export const F0 = () => ({q: '', r: [], pl: [], m: [], st: [], calc: [], min: '', max: '', due: 0, exp: true, hid: false});
+export const F0 = () => ({q: '', c: '', ex: '', r: [], pl: [], m: [], st: [], calc: [], min: '', max: '', due: 0, exp: true, hid: false});
 export const GF0 = () => ({av: [], min: '', max: ''});
 const V0 = () => ({tab: 'fit', sort: 'due', rev: false, gtab: 'all', gsort: 'fit', grev: false, gf: GF0(), cols: {}, gcols: {}, f: F0(), seen: [], recent: [], wview: 'board', gview: 'grid', ctype: 'lots', cdiff: false, pw: 0, sp: {}});
 export const V = V0();
@@ -80,7 +80,7 @@ export const onPopClose = {fn: () => {}};
 export const closePop = f => { if (!popFor) return; pop.hidden = true; popFor.setAttribute('aria-expanded', 'false'); const was = popFor; popFor = null; if (f) was.focus(); onPopClose.fn(was); };
 export const openPop = (btn, html, up) => {
   const same = popFor === btn; closePop(); if (same) return false; popFor = btn; btn.setAttribute('aria-expanded', 'true'); pop.innerHTML = html; css(pop); pop.hidden = false; pop.scrollTop = 0;
-  const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 16; pop.style.maxHeight = Math.min(460, !up && below > 220 ? below : Math.max(r.top - 16, 220)) + 'px';
+  const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 16; pop.style.maxHeight = Math.min(pop.querySelector('#fpan') ? 528 : 460, !up && below > 220 ? below : Math.max(r.top - 16, 220)) + 'px';
   const h = pop.offsetHeight, w = pop.offsetWidth; const lim = main.contains(btn) ? main.getBoundingClientRect().right - 24 : innerWidth - 12; pop.style.left = Math.max(8, Math.min(r.left, lim - w)) + 'px'; pop.style.top = (up || r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
   pop.querySelector('input,button,a')?.focus({preventScroll: true}); return true;
 };

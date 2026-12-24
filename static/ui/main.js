@@ -33,6 +33,8 @@ const render = () => {
   else if (h == 'work') { nav = 'work'; viewWork(); }
   else if (VIEW[h]) { nav = {watch: 'lots', runs: 'lots', tasks: '', service: ''}[h] ?? h; VIEW[h](); }
   else viewLots();
+  // строка поиска нужна только в лотах (вместе с их вкладками) и товарах
+  $('#wrap').classList.toggle('noq', !seekable()); if (!seekable()) sugOff();
   frameOf = h; css(main);
   $$('[data-nav]').forEach(a => a.dataset.nav == nav && ui.kind == 'lots' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $$('[data-kind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind == seekK())); $('#cmpb').toggleAttribute('data-on', h == 'compare');
@@ -40,6 +42,8 @@ const render = () => {
   document.title = [TITLE[h] || (ui.kind == 'goods' ? good(ui.openG)?.title || 'Товары' : lot(ui.openId)?.n || 'Лоты'), 'TenderScout KZ'].filter(Boolean).join(' · ');
   segs(); bars(); counts();
 };
+const seekable = () => ui.kind == 'goods' || /^(lots|lot-.+|watch|runs)$/.test(ui.cur);
+const toSearch = () => { if (!seekable()) go('lots'); $('#q').focus(); $('#q').select(); };
 const listBase = () => /^(lots|lot-.+|goods|good-.+)$/.test(ui.cur);
 // перерисовать, не сбивая прокрутку и открытую панель
 const redraw = () => { if (SITE[ui.cur]) return; reindex(); if (listBase() && $('.list') && !ui.dead && frameOf == ui.cur) holdScroll(() => { drawList(); if (ui.openId) drawLot(); if (ui.openG) drawGood(); }); else holdScroll(render); };
@@ -117,7 +121,7 @@ document.addEventListener('click', e => {
   if ('reboot' in D || 'ping' in D) return 'ping' in D ? window.poll() : boot();
   if ('kind' in D) return go(D.kind); if ('close' in D) return closePanel(); if ('back' in D) return back();
   if ('open' in D) return openPanel('lot-' + D.open, b.closest('.row'));
-  if ('focusq' in D) { sugOff(); $('#q').focus(); return $('#q').select(); }
+  if ('focusq' in D) { sugOff(); return toSearch(); }
   if (b.id == 'cmpb' || 'tocmp' in D) { V.ctype = D.tocmp || (ui.kind == 'goods' ? 'goods' : 'lots'); return go('compare'); }
   if ('gc' in D) return cmpGood(D.gc);
   if ('lc' in D) { const on = !!mk(D.lc).compare, dr = () => hooks.lists(); if (on) cmpDel('lots', D.lc, dr); else if (!cmpAdd('lots', [D.lc], dr)) return; return toast(on ? 'Лот убран из сравнения' : `Лот добавлен к сравнению: ${cmpLots().length} из 4`); }
@@ -133,7 +137,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id == 'cdiff') { V.cdiff = e.target.checked; keep(); const y = $('.cw').scrollTop; viewCmp(); hooks.after(); $('.cw').scrollTop = y; $('#cdiff').focus(); } });
 document.addEventListener('keydown', e => {
   if (!ui.user || document.documentElement.classList.contains('out') || editor.open) return; const c = e.ctrlKey || e.metaKey;
-  if (c && e.code == 'KeyK') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  if (c && e.code == 'KeyK') { e.preventDefault(); toSearch(); }
   else if (popOwner() && /^Arrow(Up|Down)$/.test(e.key) && !/^(text|radio)$/.test(e.target.type) && pop.contains(e.target)) { e.preventDefault(); const a = $$('button,a,input', pop), i = a.indexOf(e.target); a[(i + (e.key == 'ArrowDown' ? 1 : a.length - 1)) % a.length]?.focus(); }
   else if (e.target.classList?.contains('kn') && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); const id = e.target.dataset.goto; toCol(id, Math.min(mk(id).stage, 4) + (e.key == 'ArrowLeft' ? -1 : 1)); $(`.kn[data-goto="${CSS.escape(id)}"]`)?.focus(); }
   else if (e.key == 'Escape') { if (popOwner()) closePop(1); else if (ui.picked.size) { unanchor(); setP([]); } else if (app.classList.contains('over')) wide(false); else if (ui.openId || ui.openG) closePanel(); else if (ui.cur == 'compare') back(); }
