@@ -88,7 +88,6 @@ html.boot #app{visibility:hidden}
 .sent{display:inline-flex;align-items:center;gap:8px;margin-left:auto;color:var(--emt);font-weight:600}
 .sell-t{width:100%}
 .w48{width:48px}.w96{width:112px}.w136{width:146px}.w150{width:160px}.wfoot{margin-top:18px}
-#site .s-ex{margin:14px 0 0;font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.lwait i,.skp i{animation:none}}
 
 /* первый экран без поисков */
@@ -123,7 +122,7 @@ html.dark .pic .ph{filter:brightness(.8)}
 /* упрощение: один следующий шаг, три этапа */
 .step{display:grid;gap:3px;margin-top:14px;padding:16px 18px;border-radius:18px;background:var(--fill)}.step b{font-size:17px}
 .facts .pick{margin:-4px 0 -4px -12px;font-size:17px}
-.kb{grid-template-columns:repeat(3,minmax(240px,1fr))}@media(max-width:760px){.kb{grid-template-columns:repeat(3,240px)}}
+.kb{grid-template-columns:repeat(4,minmax(212px,1fr))}@media(max-width:760px){.kb{grid-template-columns:repeat(4,240px)}}
 .wk .c-doc .btn{height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
 .way{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;padding:0;list-style:none;counter-reset:w}.way li{display:flex;align-items:center;gap:10px;counter-increment:w}.way li::before{content:counter(w);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--fill2);font-size:13px;font-weight:700}
 .split.open .tabs :is([data-ftab=watch],[data-ftab=runs]){display:none}
@@ -134,3 +133,27 @@ html.dark .pic .ph{filter:brightness(.8)}
 #main .fields>.f{margin-top:0}
 .prog i{transition:none}
 .f ::placeholder{color:var(--mute);opacity:.62;font-weight:400}
+
+.fl2 .plogo{width:26px;height:26px;padding:2px;font-size:13px;flex:none}.askm{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:8px 8px 8px 12px;border-radius:14px;background:var(--fill)}.askm .btn{flex:none;height:38px;padding:0 16px;font-size:14px;background:var(--card)}.fl2 .opt .num.red{color:var(--red)}
+
+/* нижняя панель лота: прибыль слева, обе кнопки рядом справа */
+.lfoot{justify-content:flex-start;gap:8px}
+.lfoot>:first-child:not(.btn){margin-right:auto}
+/* узкий список: «Выбрать все» стоит в той же колонке, что галочки строк, подпись на линии названий */
+@container (max-width:800px){.ls .tools .allb{padding-left:25px;gap:29px}.ls .tools .allb .ck input{width:22px;height:22px;border-radius:8px}}
+@container (max-width:430px){.ls .tools .allb{padding-right:13px}}
+/* действия с выбранными: четыре равные кнопки */
+@container (max-width:620px){#bulk .btn{flex:1 1 0;min-width:0}}
+/* под панелью действий не видно обрезков строк */
+.list:has(#bulk)::after{content:"";position:absolute;inset:auto 0 0;height:44px;z-index:19;background:linear-gradient(transparent,var(--card) 50%);pointer-events:none}
+
+/* правки после обхода сайта */
+.row .qt{font-weight:600;color:var(--ink)}.prof .todo{font-size:14px;font-weight:500}
+#sl .sv.allq{font-weight:600}
+.sent.lost,.sent.lost .i{color:var(--mute)}
+#editor details .grid{margin-top:8px}#sup-checks>.btn{margin:4px 0 12px}
+#sup-checks .actions{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 12px}
+#editor details>summary{padding:12px 0;gap:8px}#editor details>summary::after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .16s}#editor details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+#editor details+details{border-top:1px solid var(--line)}
+.lfoot:has(.btn~.btn) [data-lprof]>b+*{display:none}
+.nw{white-space:nowrap}

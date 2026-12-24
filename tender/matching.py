@@ -292,6 +292,8 @@ def evaluate(product, request):
         reason = 'Количество вне диапазона цены поставщика'
     elif purpose and purpose['status']=='unknown' and purpose['key']=='Назначение и материал':
         reason = 'Назначение или материал не подтверждены. Сверьте спецификацию производителя.'
+    elif purpose and purpose.get('soft'):
+        reason = purpose['reason'].replace(' · ',': ')
     elif technical=='fail':
         reason = 'Товар противоречит требованиям лота'
     elif product.get('preorder'):
@@ -305,7 +307,7 @@ def evaluate(product, request):
     eligible = not reason and not incomplete and age_status=='pass' and not nominal_over and tax_comparable and not product.get('stock_conflict') and technical == "pass" and currency_ok and quantity_ok and unit_ok and price is not None and product.get("available") is not False and not over and (stock is not None and stock >= request["quantity"])
     score = round(sum(c["status"] == "pass" for c in checks) / len(checks) * 100) if checks else 0
     return {**product, "price": price, "shipping": shipping, "checks": checks, "technical": technical, "score": score,
-            "blocked_reason":reason, "unit_ok":unit_ok, "purpose_conflict":bool(purpose and purpose['status']=='fail'),
+            "blocked_reason":reason, "unit_ok":unit_ok, "purpose_conflict":bool(purpose and purpose['status']=='fail' and not purpose.get('soft')),
             "freshness":age_status,"as_of":observed,"budget_status":budget_status,"incomplete_spec":incomplete,
             "subtotal": subtotal, "total": total, "risks": risks, "eligible": eligible,
             "confirmed": eligible and not risks, "over_budget": over, "currency_ok": currency_ok}

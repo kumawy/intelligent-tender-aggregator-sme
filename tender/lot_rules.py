@@ -71,6 +71,11 @@ def purpose_check(query, specs, product):
         if re.search(r'\b(?:туалетн|диаграммн|чеков|кассов|абразивн|упаковочн)\w*',goods):
             return dict(key='Назначение',expected='Бумага А4',actual=product.get('title',''),status='fail',
                         reason='Назначение бумаги отличается')
+        # Another kind of paper stays in the list, below everything that may fit.
+        kind=re.search(r'\b(?:фото|глянц|самокле|сублимац|термо|калька|крафт|этикет|наклейк|копирк|копировальн\w*\b(?! (?:техник|аппарат|машин)))\w*',title)
+        if kind and kind[0][:5] not in text:
+            return dict(key='Вид бумаги',expected='Офисная бумага А4',actual=product.get('title',''),status='fail',soft=True,
+                        reason='Другой вид бумаги · '+kind[0])
     if not mounting(text):
         return None
     metal = bool(re.search('металл|стал[ьи]', text))

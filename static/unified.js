@@ -358,7 +358,7 @@ function openDraft(d){
  editLot({...d.fields,requirements:d.requirements||d.fields.requirements||'',raw_spec:d.text||''});
 }
 function import4(url=''){
- viewDialog('Импорт лота',`<form id="read4">${input('url','Ссылка на тендер',url,'url','placeholder="https://"')}
+ viewDialog('Импорт лота',`<form id="read4">${input('url','Ссылка на тендер',url,'url')}
   <label>PDF, Word, Excel или скриншот<input type="file" name="file" accept=".pdf,.docx,.xlsx,.txt,.png,.jpg,.jpeg"></label>
   ${area('text','Или вставьте текст спецификации')}
   <div id="read-error" class="error-text" role="alert"></div>

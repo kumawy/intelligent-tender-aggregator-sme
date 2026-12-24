@@ -1,7 +1,7 @@
 """User marks on lots and shop offers: saved, hidden, stage. Kept in the same database as the lots."""
 import re
 
-STAGES = ("Изучаю", "Считаю", "Готовлю", "Подано")
+STAGES = ("Изучаю", "Считаю", "Готовлю", "Подано", "Выиграли", "Проиграли")
 KEY = re.compile(r"[\w-]{1,80}")
 
 

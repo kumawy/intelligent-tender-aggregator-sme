@@ -10,9 +10,23 @@ const G = window;
 let n = 0;
 const uid = k => `fx-${++n}-${String(k).replace(/\W/g, '')}`;
 
+/* ---------- примеры в пустых полях ----------
+   Правило одно: само значение, как его ввели бы, без «например» и пояснений.
+   Имя поля → пример. Если имя в разных формах значит разное: [часть подписи, пример] */
+const EX = {
+  name: [['фильтра', 'Бумага, Алматы'], ['', 'ТОО «Пример»']], bin: '123456789012', address: 'Алматы, ул. Абая, 10', contact: 'Алия, +7 700 000 00 00', bank: 'Банк, KZ00 0000…',
+  available_capital: '3 000 000', target_margin_pct: '10', licenses: 'Монтажные работы, до 2027', documents: 'Устав, справка о регистрации', notes: [['Условия', 'Предоплата 30%, доставка 5 дней'], ['', 'Возим по Алматинской области']],
+  url: [['тендер', 'https://goszakup.gov.kz/…'], ['', 'https://company.kz']], email: 'sales@company.kz', recipient: 'sales@company.kz', phone: '+7 700 000 00 00', categories: 'Бумага, канцтовары', brands: 'HP, Canon', price_url: 'https://company.kz/price.xml', dealer_proof: 'https://brand.com/dealers', subject: 'Запрос цены: бумага А4',
+  query: 'Бумага А4', title: 'Бумага А4', model: 'HP LaserJet M404', quantity: '100', budget: '500 000', min_budget: '0', max_budget: 'Любая', region: 'Весь Казахстан', city: 'Алматы', codes: '172314', enstru: '172314', keywords: 'бумага, картридж', exclude: 'ремонт, аренда', delivery_term: '15 дней', requirements: 'Плотность = 80 г/м²\nФормат = A4',
+  text: [['спецификации', 'Бумага А4, 80 г/м², 100 пачек'], ['Таблица', 'Скопируйте строки из кабинета'], ['', 'Здравствуйте! Нужна цена на…']], pages_per_query: '1', max_details: '3',
+  stock_quantity: '500', delivery_days: '7', delivery_days_limit: '30', buffer_days: '3', product_links: 'https://satu.kz/…', access_evidence: 'Реестр, запись № 123', evidence: [['Источник', 'КП № 15 от 12 января'], ['', 'Сертификат, стр. 2']], note: 'Цена и срок совпадают',
+};
+const example = (name, label) => { const x = EX[name] || (label.startsWith('Ссылка или документ') ? 'https://kgd.gov.kz/…' : ''); return typeof x == 'string' ? x : x?.find(([part]) => label.includes(part))[1] || ''; };
+const hold = (name, label, extra = '') => { const x = /placeholder=|type="?(date|password)/.test(extra) ? '' : example(name, label); return x ? `placeholder="${esc(x)}"` : ''; };
+
 /* ---------- поля и строки ---------- */
 const TONE = {pass: 'green', done: 'green', ok: 'green', sent: 'green', prepared: 'green', fail: 'red', error: 'red', blocked: 'red', uncertain: 'amber', needs_review: 'amber', unknown: 'amber', not_configured: 'mute', cancelled: 'mute', empty: 'mute'};
-export const field = (name, label, value = '', type = 'text', extra = '', unit = '', hint = '') => { const id = uid(name); return `<div class="f"><label for="${id}">${esc(label)}</label><div class="box"><input id="${id}" name="${esc(name)}" type="${type}" value="${esc(value)}" ${extra}>${unit ? `<span>${unit}</span>` : ''}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`; };
+export const field = (name, label, value = '', type = 'text', extra = '', unit = '', hint = '') => { const id = uid(name); return `<div class="f"><label for="${id}">${esc(label)}</label><div class="box"><input id="${id}" name="${esc(name)}" type="${type}" value="${esc(value)}" ${extra} ${/date|password/.test(type) ? '' : hold(name, label, extra)}>${unit ? `<span>${unit}</span>` : ''}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`; };
 export const badge = s => `<span class="st ${TONE[s] || 'mute'}">${esc(labels[s] || s)}</span>`;
 export const line = (title, detail, actions = '', status = '') => `<div class="ln"><div><b>${esc(title)}</b>${status ? ' ' + badge(status) : ''}${detail ? `<div class="small mute">${esc(detail)}</div>` : ''}</div>${actions ? `<div class="la">${actions}</div>` : ''}</div>`;
 export const note = (text, kind = '') => `<div class="note ${/error|bad/.test(kind) ? 'bad' : ''}">${esc(text)}</div>`;
@@ -21,7 +35,7 @@ Object.assign(G, {
   badge, row: line, notice: note, input: field,
   btn: (t, a, id = '', k = '') => `<button type="button" class="btn ${kindC(k)}" data-act="${esc(a)}" data-id="${esc(id)}">${esc(t)}</button>`,
   plusButton: (t, a, id = '', k = '') => `<button type="button" class="btn ${kindC(k)}" data-plus="${esc(a)}" data-key="${esc(id)}">${esc(t)}</button>`,
-  area: (name, label, value = '', extra = '') => { const id = uid(name); return `<div class="f wide" ${extra.replace(/class="[^"]*"/, '')}><label for="${id}">${esc(label)}</label><div class="box ta"><textarea id="${id}" name="${esc(name)}">${esc(value)}</textarea></div></div>`; },
+  area: (name, label, value = '', extra = '') => { const id = uid(name); return `<div class="f wide" ${extra.replace(/class="[^"]*"/, '')}><label for="${id}">${esc(label)}</label><div class="box ta"><textarea id="${id}" name="${esc(name)}" ${hold(name, label)}>${esc(value)}</textarea></div></div>`; },
   check: (name, label, on = false) => `<label class="opt"><input type="checkbox" name="${esc(name)}" ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`,
   select: (name, label, value, options) => { const id = uid(name); return `<div class="f"><label for="${id}">${esc(label)}</label><div class="box sel"><select id="${id}" name="${esc(name)}">${Object.entries(options).map(([k, v]) => `<option value="${esc(k)}" ${String(k) === String(value) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>${I('down')}</div></div>`; },
   ico: name => name === 'out' || name === 'arrow' ? '' : I({import: 'up', refresh: 're', time: 'time', close: 'x', hunt: 'find'}[name] || 'ok'),
@@ -61,7 +75,7 @@ G.refresh = async () => {
   hooks.render();
 };
 G.render = () => hooks.render();
-const TO = {hunt: 'lots', overview: 'info', economy: 'calc', documents: 'docs', company: 'company', settings: 'links', suppliers: 'suppliers', tenders: 'watch', activity: 'tasks', operations: 'service'};
+const TO = {hunt: 'lots', overview: 'info', economy: 'calc', documents: 'docs', company: 'company', settings: 'company', suppliers: 'suppliers', tenders: 'watch', activity: 'tasks', operations: 'service'};
 G.switchTab = async tab => { const to = TO[tab] || 'lots', l = lot(S.lot); if (/^(info|calc|docs)$/.test(to)) { if (l) { ui.ltab = to; hooks.go('lot-' + l.id); } } else hooks.go(to); };
 G.update = () => hooks.search();
 const start0 = G.startLot;
@@ -72,6 +86,8 @@ export const awaitLot = id => { pending = id; };
 $('#close-editor').addEventListener('click', () => editor.close());
 editor.addEventListener('mousedown', e => { if (e.target === editor && !$('#editor-content form')) editor.close(); });
 new MutationObserver(() => css(editor)).observe(editor, {childList: true, subtree: true});
+// ошибка в свёрнутом поле: раскрываем, иначе её не видно
+editor.addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);
 export const dialog = (title, body) => { closePop(); $('#editor-title').textContent = title; $('#editor-content').innerHTML = body; if (!editor.open) editor.showModal(); };
 // вопрос перед необратимым действием
 export const ask = (title, text, label, fn) => { closePop(); G.modal(title, `<p>${esc(text)}</p>`, fn, label); };

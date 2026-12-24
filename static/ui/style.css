@@ -608,7 +608,7 @@ aside.eff{color:var(--ink)}.zone:has(:checked)::before{border-color:var(--emt)}
 
 /* колонки выбирает человек */
 .row:not(.card),.gh{grid-template-columns:48px minmax(0,1fr) var(--cw,124px 100px 176px) 80px;gap:16px}
-.list:not(.no-reg) .row .reg,.list:not(.no-reg) .gh .reg{display:block}
+.list:not(.no-reg) .row .reg{display:block}.list:not(.no-reg) .gh .reg{display:flex}
 .no-reg .reg,.no-sum .row .sum,.no-sum .gh .sum,.no-due .row .due,.no-due .gh .due,.no-prof .row>.prof,.no-prof .gh>.prof{display:none!important}.rg{display:none}
 .no-reg.no-sum.no-due.no-prof .row:not(.card),.no-reg.no-sum.no-due.no-prof .gh{grid-template-columns:48px minmax(0,1fr) 80px}
 @container (max-width:960px){.row:not(.card),.gh{grid-template-columns:48px minmax(0,1fr) var(--cn,124px 100px 176px) 76px;gap:14px}.list .row .reg,.list .gh .reg{display:none!important}.list:not(.no-reg) .rg{display:inline}}

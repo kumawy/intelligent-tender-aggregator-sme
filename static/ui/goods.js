@@ -1,8 +1,8 @@
 // Товары: предложения магазинов по последнему подбору, сохранённые карточки и продавцы
 /* global S, U, post, api, products4, sellers4, umoney */
-import {$, $$, esc, I, N, M, V, ui, keep, plural, goodsN, photo, plat, logo, state, un, when, parse, hit, int, ru, tabs, bars, segs, toast, openPop, out, safe, main} from './core.js';
+import {$, $$, esc, I, N, M, V, ui, keep, plural, goodsN, photo, plat, logo, state, un, when, parse, hit, int, ru, tabs, bars, segs, toast, openPop, closePop, out, safe, main} from './core.js';
 import {B, fromShops, good, gmk, markGood, forLot, gstat, price, lot} from './data.js';
-import {frame, ckb, skel, sortBtn, colh, colset, fsync, bulk, counts, sumPan, upd} from './list.js';
+import {frame, ckb, skel, sortBtn, colh, colset, fsync, bulk, counts, sumPan, upd, again} from './list.js';
 import {goodsBusy, shopHunt, restart} from './search.js';
 import {hooks} from './bridge.js';
 import {cmpAdd, cmpDel} from './compare.js';
@@ -13,13 +13,21 @@ export const GFB = [['src', 'Магазин'], ['sum', 'Цена'], ['av', 'Ус
 const AV = {ok: ['Параметры совпали', p => p.eligible && !p.blocked_reason], in: ['Остаток известен', p => p.stock != null], fresh: ['Цена свежая', p => p.freshness == 'pass'], bud: ['Укладывается в сумму лота', p => p.budget_status != 'above' && !!p.subtotal]};
 const GT = [['all', 'Все'], ['fit', 'Подходят'], ['saved', 'Сохранённые'], ['sell', 'Продавцы']];
 const shop = p => p.source || 'Магазин';
-const gpass = (p, skip) => { const f = V.gf; return (!ui.gq || hit(p.title + ' ' + (p.seller || ''), ui.gq)) && (skip == 'src' || !f.src.length || f.src.includes(shop(p))) && (skip == 'av' || f.av.every(k => AV[k][1](p))) && (!f.min || p.price >= int(f.min)) && (!f.max || p.price && p.price <= int(f.max)); };
+// снятый магазин не показываем и не опрашиваем. Выбор хранится в настройках на сервере
+export const offShops = () => S.data ? S.data.sources.filter(s => !S.data.settings.sources.includes(s.id)) : [];
+let saving = Promise.resolve();
+export const setShops = ids => { const was = S.data.settings.sources; S.data.settings.sources = ids; if (U.form) U.form.shops = ids; upd(); saving = saving.then(() => post('settings', {sources: ids})).catch(e => { S.data.settings.sources = was; if (U.form) U.form.shops = was; upd(); again(); toast(e.message); }); };
+export const setShop = t => { const on = S.data.settings.sources, id = t.dataset.shop, ids = S.data.sources.map(s => s.id).filter(x => x == id ? t.checked : on.includes(x)); if (!ids.length) { t.checked = true; return toast('Оставьте хотя бы один магазин'); } setShops(ids); again(); $(`[data-shop="${id}"]`)?.focus({preventScroll: true}); };
+const asked = () => !U.job || U.lot ? null : U.job.request.previous_sources || U.job.request.sources || [];
+const notAsked = () => { const a = asked(); return a && !goodsBusy() ? S.data.settings.sources.filter(id => !a.includes(id)) : []; };
+const shopsPan = () => { const on = S.data.settings.sources, a = asked(), miss = notAsked(), all = fromShops(); return `<p class="small mute pp">Снятые магазины не показываем и не опрашиваем</p>${miss.length ? `<div class="askm"><span class="small">Не искали: ${esc(S.data.sources.filter(s => miss.includes(s.id)).map(s => s.name).join(', '))}</span><button class="btn" data-askmore>Искать и здесь</button></div>` : ''}${S.data.sources.map(s => { const x = a && U.job.sources?.find(y => y.id == s.id), n = all.filter(p => gpass(p, 'src') && inTab(p, V.gtab == 'sell' ? 'all' : V.gtab) && shop(p) == s.name).length, say = n || (!a || !on.includes(s.id) ? '' : !x ? (miss.includes(s.id) ? 'Не искали' : '') : x.status != 'ok' && !x.count ? 'Не проверен' : 0); return `<label class="opt"><input type="checkbox" data-shop="${esc(s.id)}" ${on.includes(s.id) ? 'checked' : ''}>${logo(plat(s.name), 'm')}<span>${esc(s.name)}</span><span class="num" ${x?.message ? `title="${esc(x.message)}"` : ''}>${say}</span></label>`; }).join('')}`; };
+const gpass = (p, skip) => { const f = V.gf; return (!ui.gq || hit(p.title + ' ' + (p.seller || ''), ui.gq)) && (skip == 'src' || !offShops().some(s => s.name == shop(p))) && (skip == 'av' || f.av.every(k => AV[k][1](p))) && (!f.min || p.price >= int(f.min)) && (!f.max || p.price && p.price <= int(f.max)); };
 const inTab = (p, t) => t == 'saved' ? !!gmk(p.id).saved : !p.kept && (t != 'fit' || !p.blocked_reason && p.technical != 'fail' && p.available !== false && p.budget_status != 'above');
 const RANK = {green: 0, amber: 1, red: 2}, GV = {gprice: p => p.price || null, gsum: p => p.subtotal || null, gst: p => p.stock, src: shop, name: p => p.title, gchk: p => RANK[gstat(p)[0]], fit: p => RANK[gstat(p)[0]]};
 export const gfound = (t = V.gtab) => { const v = GV[V.gsort] || GV.fit, m = (V.gsort == 'gst' ? -1 : 1) * (V.grev ? -1 : 1); return fromShops().filter(p => gpass(p) && inTab(p, t)).map((p, i) => [p, v(p), i]).sort((x, y) => (x[1] == null) - (y[1] == null) || (typeof x[1] == 'string' ? ru(x[1], y[1]) : x[1] - y[1]) * m || x[2] - y[2]).map(x => x[0]); };
-export const gchips = () => { const f = V.gf, c = []; if (ui.gq) c.push(['q', '', `«${ui.gq}»`]); f.src.forEach(v => c.push(['src', v, v])); if (f.min || f.max) c.push(['sum', '', [f.min && 'от ' + f.min, f.max && 'до ' + f.max].filter(Boolean).join(' ') + ' ₸']); f.av.forEach(v => c.push(['av', v, AV[v][0]])); return c; };
+export const gchips = () => { const f = V.gf, c = []; if (ui.gq) c.push(['q', '', `«${ui.gq}»`]); const no = offShops(); if (no.length) c.push(['src', '', no.length < 3 ? 'Без ' + no.map(s => s.name).join(' и ') : `Магазины: ${S.data.sources.length - no.length} из ${S.data.sources.length}`]); if (f.min || f.max) c.push(['sum', '', [f.min && 'от ' + f.min, f.max && 'до ' + f.max].filter(Boolean).join(' ') + ' ₸']); f.av.forEach(v => c.push(['av', v, AV[v][0]])); return c; };
 const gopt = (k, v, n, t) => `<label class="opt"><input type="checkbox" data-set="${k}" value="${esc(v)}" ${V.gf[k].includes(v) ? 'checked' : ''}><span>${esc(n)}</span><span class="num">${fromShops().filter(p => gpass(p, k) && inTab(p, V.gtab == 'sell' ? 'all' : V.gtab) && t(p)).length}</span></label>`;
-export const GFP = {src: () => [...new Set(fromShops().map(shop))].sort(ru).map(v => gopt('src', v, v, p => shop(p) == v)).join('') || '<p class="small mute pp">Сначала найдите товар</p>', av: () => Object.keys(AV).map(v => gopt('av', v, AV[v][0], AV[v][1])).join(''), sum: () => sumPan([['', '5 000', 'До 5 тыс.'], ['5 000', '50 000', '5–50 тыс.'], ['50 000', '', 'От 50 тыс.']])};
+export const GFP = {src: () => shopsPan(), av: () => Object.keys(AV).map(v => gopt('av', v, AV[v][0], AV[v][1])).join(''), sum: () => sumPan([['', '5 000', 'До 5 тыс.'], ['5 000', '50 000', '5–50 тыс.'], ['50 000', '', 'От 50 тыс.']])};
 
 /* ---------- карточка и строка ---------- */
 const per = u => ({шт: 'за штуку', 'шт.': 'за штуку', пачка: 'за пачку', упаковка: 'за упаковку', комплект: 'за комплект'})[u] || (u ? 'за ' + esc(u) : '');
@@ -35,23 +43,24 @@ const grow = p => `<li class="row ${p.id == ui.openG ? 'sel' : ''}" data-id="${e
 const gcard = p => `<li class="gc ${p.id == ui.openG ? 'sel' : ''}" data-id="${esc(p.id)}">${ckb(p.id, p.title)}<div class="gp">${photo(p)}</div><div class="gsv">${gsv(p)}</div><div class="gw small mute">${where(p)}</div><button class="gn open" data-gopen="${esc(p.id)}">${esc(p.title)}</button><div class="gpr"><b class="num">${price(p)}</b> <span class="small mute">${per(p.unit)}</span></div><div class="small">${stat(p)}</div><div class="gf">${cbtn(p)}${pickBtn(p)}</div></li>`;
 const sellers = () => { const a = sellers4(); return `<div class="la sell-t"><button class="btn" data-u="web" data-key="">${I('re')}Искать ещё</button></div>${U.webBusy ? '<p class="mute" role="status">Ищем компании</p>' : ''}${a.length ? `<ul class="lns">${a.map((s, i) => `<li class="ln"><div><b>${esc(s.name)}</b><div class="small mute">${esc([s.origin, s.city, s.phone, s.email].filter(Boolean).join(', '))}</div>${s.notes ? `<div class="small mute cut">${esc(s.notes.slice(0, 160))}</div>` : ''}</div><div class="la">${out(s.website || s.url, 'Открыть сайт', 'btn')}<button class="btn" data-u="vendor" data-key="${i}">${s.verification == 'saved' ? 'В вашей базе' : 'Сохранить'}</button></div></li>`).join('')}</ul>` : U.webBusy ? '' : state('box', 'Продавцов пока нет', 'Найдите товар, и здесь появятся магазины и компании, которые его предлагают.', '<button class="btn main" data-focusq>Найти товар</button>')}`; };
 const body = a => {
+  const cut = gchips().length && fromShops().some(p => inTab(p, V.gtab));
   if (V.gtab == 'sell') return sellers(); if (goodsBusy() && !U.lot && !a.length) return skel(6);
   if (a.length) { const g = V.gview == 'grid'; return `<ul class="${g ? 'gg' : ''}">${a.slice(0, ui.limit).map(g ? gcard : grow).join('')}</ul>${a.length > ui.limit ? '<div class="morel"><button class="btn" data-morel>Показать ещё</button></div>' : ''}`; }
-  if (V.gtab == 'saved' && !gchips().length) return state('saved', 'Сохранённых товаров пока нет', 'Нажмите на закладку у товара, чтобы вернуться к нему позже.', '<button class="btn main" data-gt="all">Смотреть все товары</button>');
-  if (gchips().length) return state('find', 'С такими фильтрами товаров нет', 'Измените или сбросьте фильтры.', '<button class="btn main" data-reset>Сбросить фильтры</button>');
+  if (V.gtab == 'saved' && !cut) return state('saved', 'Сохранённых товаров пока нет', 'Нажмите на закладку у товара, чтобы вернуться к нему позже.', '<button class="btn main" data-gt="all">Смотреть все товары</button>');
+  if (cut) return state('find', 'С такими фильтрами товаров нет', 'Измените или сбросьте фильтры.', '<button class="btn main" data-reset>Сбросить фильтры</button>');
   if (V.gtab == 'fit' && gfound('all').length) return state('box', 'Точных совпадений нет', 'У найденных товаров другая единица, цена или характеристики.', '<button class="btn main" data-gt="all">Показать все товары</button>');
   if (!U.job || U.lot) return state('box', 'Найдите товар в магазинах', 'Введите название в строке поиска. Товары для лота подбираются в его карточке.', '<button class="btn main" data-focusq>Найти товар</button><button class="btn" data-kind="lots">К лотам</button>');
-  return state('find', 'Магазины ничего не показали', 'Попробуйте короче: только тип товара и модель. Некоторые магазины не отвечают программам.', '<button class="btn main" data-focusq>Изменить запрос</button><button class="btn" data-u="status" data-key="">Что ответили магазины</button>');
+  return state('find', 'Магазины ничего не показали', 'Попробуйте короче: только тип товара и модель. Некоторые магазины не отвечают программам.', '<button class="btn main" data-focusq>Изменить запрос</button>');
 };
 const shopsBar = () => { if (!goodsBusy() || U.lot) return ''; const j = U.job, done = j?.sources?.length || 0, all = j?.total_sources || S.data.settings.sources.length; return `<div class="bar2 poll" role="status"><span>Проверяем магазины: ${N(done)} из ${N(all)}</span><button class="btn text" data-u="cancel" data-key="">Остановить</button></div>`; };
-const forBar = () => { if (!U.job || U.lot) return ''; const bad = (U.job.sources || []).filter(x => x.status != 'ok' && !x.count).length; return `<div class="runbar"><span>По запросу <b>${esc(U.job.request.query)}</b></span>${bad ? `<button class="btn text" data-u="status" data-key="">Не проверили ${bad} ${plural(bad, 'магазин', 'магазина', 'магазинов')}</button>` : ''}<a class="btn text" href="/api/export?id=${esc(U.job.id)}">Скачать Excel</a></div>`; };
+const forBar = () => { if (!U.job || U.lot) return ''; return `<div class="runbar"><span>По запросу <b>${esc(U.job.request.query)}</b></span><a class="btn text" href="/api/export?id=${esc(U.job.id)}">Скачать Excel</a></div>`; };
 export const drawGoods = full => {
   const box = $('.list'); if (!box) return; const gr = V.gview == 'grid', sl = V.gtab == 'sell';
   if (full) box.innerHTML = frame(tabs('gt', GT.map(t => [...t, ' ']), V.gtab), `<div class="seg" role="group" aria-label="Вид"><button data-gv="grid" aria-pressed="${gr}">Сетка</button><button data-gv="list" aria-pressed="${!gr}">Список</button></div>`);
   box.classList.add('goods'); box.classList.toggle('gridv', gr);
   const a = sl ? [] : gfound(), n = sl ? sellers4().length : a.length, c = gchips();
   $$('[data-gt]', box).forEach(b => { if (b.getAttribute('role') != 'tab') return; const t = b.dataset.gt; b.setAttribute('aria-selected', t == V.gtab); $('.num', b).textContent = t == 'sell' ? sellers4().length : gfound(t).length; });
-  $('#cnt').textContent = sl ? `${N(n)} ${plural(n, 'продавец', 'продавца', 'продавцов')}` : V.gtab == 'saved' ? `${plural(n, 'Сохранён', 'Сохранено', 'Сохранено')} ${goodsN(n)}` : U.job && !U.lot || n ? goodsN(n) : 'Товары';
+  $('#cnt').textContent = sl ? `${N(n)} ${plural(n, 'продавец', 'продавца', 'продавцов')}` : V.gtab == 'saved' ? `${plural(n, 'Сохранён', 'Сохранено', 'Сохранено')} ${goodsN(n)}` : !n && !U.lot && (U.batchBusy || U.job?.state == 'running') ? 'Ищем товары' : U.job && !U.lot || n ? goodsN(n) : 'Товары';
   $('.runs', box).innerHTML = forBar() + (U.errors.products ? `<div class="note bad">${esc(U.errors.products)}</div>` : '') + (U.errors.web && sl ? `<div class="note">${esc(U.errors.web)}</div>` : '');
   $('.filters', box).innerHTML = c.map(x => `<button class="chip" data-gdel="${x[0]}" data-v="${esc(x[1])}" aria-label="Убрать фильтр ${esc(x[2])}">${esc(x[2])}${I('x')}</button>`).join('') + '<button class="btn text" data-reset>Сбросить</button>'; $('.filters', box).hidden = !c.length || sl; $('#fltb b').textContent = new Set(c.map(x => x[0])).size || '';
   $('.scroll', box).innerHTML = shopsBar() + body(a); sortBtn(); colh(); colset(); $('.colh', box).hidden = gr || !a.length || sl; $('#colb').hidden = gr; $('.tools', box).hidden = sl; $('.hd .seg', box).hidden = sl; fsync();
@@ -83,7 +92,8 @@ export const clickGoods = (D, b) => {
   else if ('gt' in D) { V.gtab = D.gt; upd(); }
   else if ('gv' in D) { V.gview = D.gv; keep(); $$('[data-gv]').forEach(x => x.setAttribute('aria-pressed', x == b)); segs(); drawGoods(); }
   else if ('gsave' in D) { const had = !!gmk(D.gsave).saved; markGood(D.gsave, {saved: !had}, redraw); toast(had ? 'Убрано из сохранённых' : 'Товар сохранён', () => markGood(D.gsave, {saved: had}, redraw)); }
-  else if ('gdel' in D) { const f = V.gf, k = D.gdel; if (k == 'q') ui.gq = ''; else if (k == 'sum') f.min = f.max = ''; else f[k] = f[k].filter(x => x != D.v); upd(); }
+  else if ('askmore' in D) { closePop(1); shopHunt(U.job.request.query); }
+  else if ('gdel' in D) { const f = V.gf, k = D.gdel; if (k == 'src') { setShops(S.data.sources.map(s => s.id)); return true; } if (k == 'q') ui.gq = ''; else if (k == 'sum') f.min = f.max = ''; else f[k] = f[k].filter(x => x != D.v); upd(); }
   else if ('glt' in D) { ui.glt = D.glt; drawGood(); }
   else return false;
   return true;

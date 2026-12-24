@@ -1,4 +1,4 @@
-// Первый экран: анимация из дизайна. Данные примерные, об этом сказано под картинкой.
+// Первый экран: анимация из дизайна. Данные примерные.
 import {$, $$, esc, I, N, M, css, calm, pic, logo, plat, un, dueT, dueC, dm, hm} from './core.js';
 const day=(n,h=10)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d};
 export const PL={gz:plat('goszakup'),sk:plat('samruk'),mw:plat('mitwork'),om:plat('omarket')};

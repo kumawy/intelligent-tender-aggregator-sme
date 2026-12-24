@@ -24,20 +24,23 @@ export const state = (k, h, p, btns = '', more = '') => stateRaw(k, h, p, btns, 
 
 /* ---------- память интерфейса: своя у каждого аккаунта. Рабочие данные живут на сервере ---------- */
 export const F0 = () => ({q: '', r: [], pl: [], calc: [], min: '', max: '', due: 0, exp: true, hid: false});
-export const GF0 = () => ({src: [], av: [], min: '', max: ''});
+export const GF0 = () => ({av: [], min: '', max: ''});
 const V0 = () => ({tab: 'fit', sort: 'due', rev: false, gtab: 'all', gsort: 'fit', grev: false, gf: GF0(), cols: {}, gcols: {}, f: F0(), seen: [], recent: [], wview: 'board', gview: 'grid', ctype: 'lots', cdiff: false, pw: 0, sp: {}});
 export const V = V0();
 export const ui = {cur: '', kind: 'lots', user: null, features: {}, scope: 'all', openId: null, ltab: 'info', openG: null, glt: 'info', gq: '', picked: new Set, ret: null, calc: {}, loading: true, off: false, ptab: {}, limit: 100};
 let key = '';
 export const keep = () => { if (key) try { localStorage.setItem(key, JSON.stringify(V)); } catch {} };
-export const loadPrefs = id => { key = 'tenderscout-live:' + id; Object.assign(V, V0()); try { Object.assign(V, JSON.parse(localStorage.getItem(key) || '{}')); } catch {} V.f = {...F0(), ...V.f}; V.gf = {...GF0(), ...V.gf}; };
+export const loadPrefs = id => { key = 'tenderscout-live:' + id; Object.assign(V, V0()); try { Object.assign(V, JSON.parse(localStorage.getItem(key) || '{}')); } catch {} V.f = {...F0(), ...V.f}; V.gf = {...GF0(), ...V.gf};
+  // регион теперь виден сразу, а города без «г.»: один раз поправляем то, что запомнил браузер
+  if (!V.reg2) { V.reg2 = 1; V.cols = {...V.cols}; delete V.cols.reg; V.f.r = V.f.r.map(town); } };
+export const town = s => s.replace(/^(?:г\.\s*|г\s+|город\s+)(?=[А-ЯЁA-Z])/i, '');
 
 /* ---------- даты: время Астаны ---------- */
 const TZ = {timeZone: 'Asia/Almaty'}, dayNo = d => Math.floor((+d + 5 * 36e5) / 864e5);
 export const parse = s => { if (!s) return null; let t = String(s).trim().replace(' ', 'T'); if (/^\d{4}-\d\d-\d\d$/.test(t)) t += 'T23:59'; if (!/(Z|[+-]\d\d:?\d\d)$/.test(t)) t += '+05:00'; const d = new Date(t); return isNaN(d) ? null : d; };
 export const left = d => dayNo(d) - dayNo(new Date);
 export const hm = d => d.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit', ...TZ});
-export const dm = d => d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', ...(d.getFullYear() != new Date().getFullYear() ? {year: 'numeric'} : {}), ...TZ});
+export const dm = d => d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', ...(d.getFullYear() != new Date().getFullYear() && Math.abs(d - new Date) > 180 * 864e5 ? {year: 'numeric'} : {}), ...TZ});
 export const when = s => { const d = s instanceof Date ? s : parse(s); return d ? (left(d) == 0 ? 'сегодня' : left(d) == -1 ? 'вчера' : dm(d)) + ' в ' + hm(d) : 'нет данных'; };
 export const dueT = l => { if (!l.due) return 'Не указан'; if (l.due < new Date) return 'Срок истёк'; const n = left(l.due); return n == 0 ? 'Сегодня' : n == 1 ? 'Завтра' : `${N(n)} ${plural(n, 'день', 'дня', 'дней')}`; };
 export const dueC = l => { if (!l.due) return 'mute'; const n = l.due < new Date ? -1 : left(l.due); return n < 2 ? 'red' : n < 4 ? 'amber' : ''; };
@@ -78,7 +81,7 @@ export const closePop = f => { if (!popFor) return; pop.hidden = true; popFor.se
 export const openPop = (btn, html, up) => {
   const same = popFor === btn; closePop(); if (same) return false; popFor = btn; btn.setAttribute('aria-expanded', 'true'); pop.innerHTML = html; css(pop); pop.hidden = false; pop.scrollTop = 0;
   const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 16; pop.style.maxHeight = Math.min(460, !up && below > 220 ? below : Math.max(r.top - 16, 220)) + 'px';
-  const h = pop.offsetHeight, w = pop.offsetWidth; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 12)) + 'px'; pop.style.top = (up || r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  const h = pop.offsetHeight, w = pop.offsetWidth; const lim = main.contains(btn) ? main.getBoundingClientRect().right - 24 : innerWidth - 12; pop.style.left = Math.max(8, Math.min(r.left, lim - w)) + 'px'; pop.style.top = (up || r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
   pop.querySelector('input,button,a')?.focus({preventScroll: true}); return true;
 };
 export const roll = (e, to, fmt) => {

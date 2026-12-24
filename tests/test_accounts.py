@@ -255,8 +255,11 @@ class BoardTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in state["rows"]], ["row1"])
         self.call("work/board/mark", {"id": "row1", "saved": False, "stage": 2})
         self.assertEqual(self.call("work/board/state")[1]["marks"]["row1"]["stage"], 2)
-        for bad in (4, -1, True, "1"):
+        for bad in (6, -1, True, "1"):
             self.assertEqual(self.call("work/board/mark", {"id": "row1", "stage": bad})[0], 400)
+        for result in (4, 5):
+            self.assertEqual(self.call("work/board/mark", {"id": "row1", "stage": result})[0], 200)
+            self.assertEqual(self.call("work/board/state")[1]["marks"]["row1"]["stage"], result)
         self.call("work/board/mark", {"id": "row1", "stage": None})
         self.assertEqual(self.call("work/board/state")[1]["marks"], {})
         self.assertEqual(self.call("work/board/mark", {"id": "missing", "saved": True})[0], 400)

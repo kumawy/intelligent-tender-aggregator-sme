@@ -28,6 +28,18 @@ class MatchingTests(unittest.TestCase):
         self.assertFalse(exact_model("GBH 2-26", "GBH 2-260"))
         self.assertFalse(exact_model("M2500", "M2500D"))
 
+    def test_photo_paper_goes_below_office_paper(self):
+        request=validate_request({"query":"бумага А4","quantity":10,"unit":"шт","sources":["satu"]})
+        plain={"id":"a","title":"Бумага А4 SvetoCopy","price":900,"currency":"KZT","unit":"шт"}
+        photo={"id":"b","title":"Фото бумага А4 глянцевая самоклеящаяся","price":480,"currency":"KZT","unit":"шт"}
+        found=rank([photo,plain],request)
+        self.assertEqual([p["id"] for p in found],["a","b"])
+        self.assertIn("Другой вид бумаги",found[1]["blocked_reason"])
+        self.assertEqual(evaluate(photo,{**request,"query":"фотобумага А4"})["blocked_reason"],"")
+        for title,other in (("Бумага копировальная А4 фиолетовая",True),("Этикетки А4 на бумаге",True),
+                            ("Бумага А4 для копировальной техники",False),("Бумага А4 для копировальных аппаратов",False)):
+            self.assertEqual("Другой вид бумаги" in evaluate({**plain,"title":title},request)["blocked_reason"],other,title)
+
     def test_convert_units_without_assuming_missing_units(self):
         r = parse_requirements("Мощность >= 0.5 кВт")[0]
         self.assertEqual(check_requirement(r, {"specs":{"Мощность":"750 Вт"}})["status"], "pass")

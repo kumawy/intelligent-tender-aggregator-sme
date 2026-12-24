@@ -1,8 +1,8 @@
 // Данные: переводит ответы сервера в строки списка и хранит пометки. Имена S, U, P объявлены прежним слоем логики.
 /* global S, U, P, api, post, h, labels, sellers4, products4 */
-import {$, V, ui, parse, plat, toast, fail, keep, M, N, esc, plural, dm, left, hit, int, ru} from './core.js';
+import {$, V, ui, town, parse, plat, toast, fail, keep, M, N, esc, plural, dm, left, hit, int, ru} from './core.js';
 
-export const B = {marks: {}, rows: [], goods: [], lots: {}, stages: ['Изучаю', 'Считаю', 'Готовлю', 'Подано'], cat: null};
+export const B = {marks: {}, rows: [], goods: [], lots: {}, stages: ['Изучаю', 'Считаю', 'Готовлю', 'Подано', 'Выиграли', 'Проиграли'], cat: null};
 export const REASONS = ['Не наш товар', 'Слишком дёшево', 'Далеко везти', 'Мало времени', 'Другая причина'];
 let all = [], byId = new Map, byLot = new Map;
 export const LOTS = () => all;
@@ -12,7 +12,7 @@ export const calcOf = l => l.lid ? B.lots[l.lid] : null;
 export const loadBoard = async () => { const r = await api('/api/work/board/state'); for (const m of Object.values(r.marks)) if (m.stage === 0) m.stage = 1; Object.assign(B, {marks: r.marks, rows: r.rows, goods: r.goods, lots: r.lots, stages: r.stages}); reindex(); };
 
 // площадки пишут в место поставки полный адрес: для фильтра и колонки берём область или город
-const region = s => { const x = String(s || '').split(';')[0].replace(/\(.*?\)/g, '').replace(/^\d{6,}\s*,?\s*/, '').trim(); return (x.length > 40 ? x.split(',')[0] : x).trim(); };
+const region = s => { const x = String(s || '').split(';')[0].replace(/\(.*?\)/g, '').replace(/^\d{6,}\s*,?\s*/, '').trim(); return town((x.length > 40 ? x.split(',')[0] : x).trim()); };
 const line = (t, own) => ({id: t.id, reg: region(own?.city || t.city), lid: own ? own.id : t.lot_id && S.data.lots.some(x => x.id == t.lot_id) ? t.lot_id : null,
   n: own?.title || t.title, c: t.customer || own?.customer || '', r: own?.city || t.city || '', pl: plat(t.provider, t.source, t.url || t.source_url), num: t.lot_number || t.tender_number || '',
   sum: +(own?.budget || t.budget) || null, q: own?.quantity ?? t.quantity ?? null, u: own?.unit || t.unit || '', due: parse(own?.deadline || t.deadline), day: !/[T ]\d\d:\d\d/.test(own?.deadline || t.deadline || '') || /[T ]00:00/.test(own?.deadline || t.deadline), pub: parse(t.observed_at || t.created_at || t.updated_at),
@@ -36,6 +36,7 @@ export const back = ids => ids.map(i => [i, {saved: false, hidden: '', stage: nu
 export const restore = async (was, redraw) => { for (const [i, m] of was) await mark([i], {saved: !!m.saved, hidden: m.hidden || '', stage: m.stage ?? null, compare: !!m.compare}); redraw?.(); };
 export const cmpLots = () => all.filter(l => mk(l.id).compare).map(l => l.id);
 export const inWork = () => all.filter(l => mk(l.id).stage != null);
+export const checksLeft = l => { const c = calcOf(l); return c && !c.error ? Math.max(0, c.total - c.passed) : 0; };
 
 /* ---------- прибыль. Расчёт с неизвестными расходами никогда не показываем как окончательный ---------- */
 export const eco = l => calcOf(l)?.economy || null;
@@ -53,7 +54,8 @@ export const earn = l => {
   if (!c.chosen) return ['', '≈ ' + M(e.profit), 'Товар не выбран', 1];
   return ['green', sum, `Маржа ${N(e.margin_pct)}%`];
 };
-export const prof = l => { const e = earn(l); return `<b class="num ${e[0]} ${/\d/.test(e[1]) ? '' : 'word'}">${e[1]}</b><div class="sub why ${e[3] ? 'amber' : ''}">${esc(e[2])}</div>`; };
+// нечего показывать: одна серая строка, чтобы посчитанная прибыль бросалась в глаза
+export const prof = l => { const e = earn(l); return e[0] == 'mute' ? `<span class="mute todo">${e[2] == 'Сверьте условия' ? 'Сверить условия' : 'Подобрать товар'}</span>` : `<b class="num ${e[0]} ${/\d/.test(e[1]) ? '' : 'word'}">${e[1]}</b><div class="sub why ${e[3] ? 'amber' : ''}">${esc(e[2])}</div>`; };
 
 /* ---------- товары из магазинов ---------- */
 const goodMark = id => B.goods.find(g => g.id == id) || {};
@@ -74,7 +76,7 @@ export const price = p => p.price ? (p.price_kind == 'from' ? 'от ' : '') + (p
 export const DUE = [[0, 'Любой срок'], [3, 'До 3 дней'], [7, 'До недели'], [30, 'До месяца']];
 export const CALC = {done: ['Прибыль рассчитана', l => gain(l) != null], plus: ['В плюсе', l => gain(l) > 0], none: ['Без расчёта', l => gain(l) == null]};
 export const scoped = () => ui.scope == 'run' && U.run ? (ids => all.filter(l => ids.has(l.id)))(new Set((U.run.items || []).map(x => x.id))) : ui.scope == 'orders' ? (ids => all.filter(l => ids.has(l.id)))(new Set(U.orders.map(x => x.id))) : all;
-export const pass = (l, f, skip) => (!f.q || hit([l.n, l.c, l.r, l.num, l.raw.enstru].join(' '), f.q)) && (skip == 'r' || !f.r.length || f.r.includes(l.reg)) && (skip == 'pl' || !f.pl.length || f.pl.includes(l.pl.n)) && (skip == 'calc' || !f.calc.length || f.calc.some(k => CALC[k][1](l))) &&
+export const pass = (l, f, skip) => (skip == 'q' || !f.q || hit([l.n, l.c, l.r, l.num, l.raw.enstru].join(' '), f.q)) && (skip == 'r' || !f.r.length || f.r.includes(l.reg)) && (skip == 'pl' || !f.pl.length || f.pl.includes(l.pl.n)) && (skip == 'calc' || !f.calc.length || f.calc.some(k => CALC[k][1](l))) &&
   (skip == 'sum' || (!f.min || l.sum >= int(f.min)) && (!f.max || l.sum && l.sum <= int(f.max))) && (skip == 'due' || !f.due || l.due && l.due > new Date && left(l.due) <= f.due) && (!f.exp || !l.due || l.due > new Date || mk(l.id).stage != null) && (f.hid || !mk(l.id).hidden);
 export const inTab = (l, t) => t == 'all' || (t == 'fit' ? l.v == 'match' || !l.v && !!l.lid : !!mk(l.id).saved);
 const LS = {due: (a, b) => (a.due || 9e15) - (b.due || 9e15), sum: (a, b) => (b.sum || -1) - (a.sum || -1), new: (a, b) => (b.pub || 0) - (a.pub || 0), name: (a, b) => ru(a.n, b.n), reg: (a, b) => ru(a.r || 'яя', b.r || 'яя')};

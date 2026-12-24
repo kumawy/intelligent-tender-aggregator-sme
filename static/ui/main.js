@@ -7,7 +7,7 @@ import {seekK, sugOff, clearQ, lotsBusy, hunt} from './search.js';
 import {drawList, clickList, bulk, counts, setP, unanchor, toWork, fsync} from './list.js';
 import {drawLot, clickLot, dropCalc, files} from './lot.js';
 import {drawGoods, drawGood, clickGoods, tray, cmpGood} from './goods.js';
-import {viewWork, clickWork, moveK} from './work.js';
+import {viewWork, clickWork, toCol} from './work.js';
 import {viewCmp, clickCmp, cmpAdd, cmpDel, inCmp} from './compare.js';
 import {VIEW, clickSections} from './sections.js';
 import {SITE, viewSite, leaveSite, loadAuth, logout} from './site.js';
@@ -61,7 +61,7 @@ Object.assign(hooks, {
 const offline = () => { $('#off')?.remove(); const e = document.createElement('div'); e.id = 'off'; e.setAttribute('role', 'alert'); e.innerHTML = '<span><b>Нет связи с программой.</b> Скорее всего, TenderScout закрыт. Запустите его, и страница подключится. Если нет, откройте её заново.</span><button class="btn" data-ping>Проверить</button>'; $('#wrap').append(e); };
 
 /* ---------- адреса ---------- */
-const OLD = {catalog: ['company', 'prices'], sources: ['company', 'links'], money: ['work', ''], links: ['company', 'links']};
+const OLD = {catalog: ['company', 'prices'], sources: ['company', 'company'], money: ['work', ''], links: ['company', 'company']};
 const setHash = h => { ui.cur = h; if (location.hash !== '#' + h) history.pushState(null, '', '#' + h); };
 const enter = h => {
   h = h.split('?')[0]; if (OLD[h]) { const [p, t] = OLD[h]; ui.ptab[p] = t; h = p; }
@@ -96,6 +96,7 @@ const boot = async () => {
 };
 const enterApp = async how => { ui.user = (await loadAuth()).user; if (!ui.user) throw new Error('Вход не сохранился. Разрешите cookies для этого адреса'); setHash('lots'); await boot(); toast(how == 'signup' ? 'Аккаунт создан. Данные компании заполните, когда будет удобно' : how == 'reset' ? 'Пароль изменён, вы вошли' : 'Вы вошли'); };
 (async () => {
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $('.search kbd').textContent = '⌘ K';
   paint(); wide(false); const h = location.hash.slice(1); ui.gerr = /google=error/.test(h); ui.cur = h.split('?')[0] || '';
   try { ui.user = (await loadAuth()).user; } catch { document.documentElement.classList.remove('boot'); ui.dead = state('off', 'Программа не отвечает', 'Запустите TenderScout и обновите страницу.', '<button class="btn main" data-reload>Обновить</button>'); ui.cur = 'lots'; return render(); }
   document.documentElement.classList.remove('boot');
@@ -124,7 +125,7 @@ document.addEventListener('click', e => {
   if ('goto' in D && !$('.kc')?.contains(b) && ui.cur != 'work') { ui.ltab = 'info'; return go('lot-' + D.goto); }
   if ('gopen' in D && ui.kind != 'goods') return go('good-' + D.gopen);
   if (b.id == 'bell') return openPop(b, bell());
-  if (b.id == 'ava') return openPop(b, `<div class="pad"><b>${esc(S.data?.company.name || 'Ваша компания')}</b><div class="small mute">${esc(ui.user.email)}</div></div><hr><a class="it" href="#company">Данные компании</a><a class="it" href="#catalog">Ваши прайсы</a><a class="it" href="#links">Где искать</a><a class="it" href="#service">Копии и обновление</a><hr><button class="it" data-out>Выйти</button><a class="it" href="#welcome">О сервисе</a>`, 1);
+  if (b.id == 'ava') return openPop(b, `<div class="pad"><b>${esc(S.data?.company.name || 'Ваша компания')}</b><div class="small mute">${esc(ui.user.email)}</div></div><hr><a class="it" href="#welcome">О сервисе</a><hr><button class="it" data-out>Выйти</button>`, 1);
   if ('out' in D) return logout().catch(fail);
   if (!S.data) return;
   clickSections(D, b) || clickWork(D, b) || (ui.cur == 'compare' && clickCmp(D, b)) || clickLot(D, b) || clickList(D, b, id);
@@ -134,7 +135,7 @@ document.addEventListener('keydown', e => {
   if (!ui.user || document.documentElement.classList.contains('out') || editor.open) return; const c = e.ctrlKey || e.metaKey;
   if (c && e.code == 'KeyK') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
   else if (popOwner() && /^Arrow(Up|Down)$/.test(e.key) && !/^(text|radio)$/.test(e.target.type) && pop.contains(e.target)) { e.preventDefault(); const a = $$('button,a,input', pop), i = a.indexOf(e.target); a[(i + (e.key == 'ArrowDown' ? 1 : a.length - 1)) % a.length]?.focus(); }
-  else if (e.target.classList?.contains('kn') && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); const id = e.target.dataset.goto; moveK(id, mk(id).stage + (e.key == 'ArrowLeft' ? -1 : 1)); $(`.kn[data-goto="${CSS.escape(id)}"]`)?.focus(); }
+  else if (e.target.classList?.contains('kn') && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); const id = e.target.dataset.goto; toCol(id, Math.min(mk(id).stage, 4) + (e.key == 'ArrowLeft' ? -1 : 1)); $(`.kn[data-goto="${CSS.escape(id)}"]`)?.focus(); }
   else if (e.key == 'Escape') { if (popOwner()) closePop(1); else if (ui.picked.size) { unanchor(); setP([]); } else if (app.classList.contains('over')) wide(false); else if (ui.openId || ui.openG) closePanel(); else if (ui.cur == 'compare') back(); }
   else if (e.target.classList?.contains('grip') && /Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); setW($('.lot').offsetWidth + (e.key == 'ArrowLeft' ? 24 : -24)); }
 });
