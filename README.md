@@ -1,8 +1,8 @@
 # TenderScout KZ 4.2 — единый поиск закупок
 
-[![Ролик о TenderScout: поиск тендеров, расчёт прибыли и проверка документов](docs/video/tenderscout-promo.gif)](docs/video/tenderscout-promo.mp4)
+[![Ролик о TenderScout: поиск тендеров, расчёт прибыли и проверка документов](docs/video/tenderscout-promo.gif)](https://cdn.jsdelivr.net/gh/kumawy/intelligent-tender-aggregator-sme@main/docs/video/tenderscout-promo.mp4)
 
-[Смотреть ролик со звуком, 35 секунд](docs/video/tenderscout-promo.mp4)
+[Смотреть ролик со звуком, 35 секунд](https://cdn.jsdelivr.net/gh/kumawy/intelligent-tender-aggregator-sme@main/docs/video/tenderscout-promo.mp4)
 
 ## Запуск
 
